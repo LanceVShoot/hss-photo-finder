@@ -51,6 +51,21 @@ main{max-width:1700px;margin:0 auto;padding:12px 16px 120px}
 .ov.ck.on{background:var(--sel)}
 .ov.fav.on{color:var(--fav);background:rgba(255,255,255,.92)}
 .badge{position:absolute;left:8px;bottom:58px;background:rgba(0,0,0,.55);color:#fff;font-size:11px;padding:1px 6px;border-radius:8px}
+.badge.new{background:var(--star)}
+.drop{border:2px dashed #c9ccf6;border-radius:12px;padding:28px 16px;text-align:center;background:#f8f9ff;color:var(--accent-dark)}
+.drop.over{background:#eef0ff;border-color:var(--accent)}
+.imgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;max-height:38vh;overflow:auto;margin:8px 0}
+.imgrid figure{margin:0;position:relative;border:2px solid var(--line);border-radius:8px;overflow:hidden;background:var(--chip)}
+.imgrid figure.off{opacity:.45}
+.imgrid img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover}
+.imgrid figcaption{font-size:11.5px;padding:3px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.imgrid input{position:absolute;top:6px;left:6px;width:18px;height:18px}
+.tagline{display:inline-block;font-size:11px;border-radius:8px;padding:0 6px;margin-left:4px}
+.st-new{background:#e6f4ea;color:var(--ok)}.st-near{background:#fff4e5;color:#9a5b00}.st-dup{background:var(--chip);color:var(--muted)}.st-bad{background:#fff1f0;color:var(--warn)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media (max-width:600px){.grid2{grid-template-columns:1fr}}
+label.f{display:block;font-size:13px;color:var(--muted);margin-top:8px}
+label.f input,label.f select{display:block;width:100%;margin-top:3px;padding:7px 9px;border:1px solid var(--line);border-radius:7px;background:#fff;max-width:none;font-size:14px}
 .prop-head{grid-column:1/-1;margin:12px 0 0;font-size:14px;font-weight:600;display:flex;gap:10px;align-items:baseline}
 .prop-head span{color:var(--muted);font-weight:400;font-size:12.5px}
 #more{display:block;margin:20px auto}
@@ -117,13 +132,16 @@ kbd{border:1px solid var(--line);border-radius:4px;padding:0 4px;font-size:11.5p
     <h1><img src="assets/logo.png" alt="Home Star Staging"><span>Photo Library</span></h1>
     <input id="q" type="search" placeholder='Search anything: "red pillows", "wall clock", navy island, pool twilight, a street or city…' autofocus>
     <select id="sort" title="Sort">
-      <option value="best">Best match</option><option value="new">Newest first</option><option value="old">Oldest first</option><option value="prop">Group by property</option>
+      <option value="best">Best match</option><option value="new">Newest first</option><option value="old">Oldest first</option><option value="prop">Group by property</option><option value="added">Recently added</option>
     </select>
     <button class="btn" id="btnColl" title="Favorites and collections">♥ Collections</button>
+    <button class="btn" id="btnAdd" title="Add photos to the drive" hidden>+ Add photos</button>
+    <button class="btn" id="btnSettings" title="Settings" hidden>⚙ Settings</button>
     <button class="btn" id="btnHelp" title="Help">? Help</button>
     <button class="btn quit" id="btnQuit" title="Close Photo Finder" hidden>Close app</button>
   </div>
   <div class="banner" id="updBanner" hidden></div>
+  <div class="banner" id="tagBanner" hidden></div>
   <div class="banner bad" id="downBanner" hidden>Photo Finder has closed. To keep going, double-click <b>&nbsp;Photo Finder&nbsp;</b> on the drive again.</div>
   <div class="bar filters">
     <select id="fRoom"><option value="">Any room</option></select>
@@ -168,13 +186,17 @@ kbd{border:1px solid var(--line);border-radius:4px;padding:0 4px;font-size:11.5p
 <div class="modal" id="exportModal" role="dialog" aria-modal="true" aria-label="Export photos"><div class="dialog" id="exportDialog"></div></div>
 <div class="modal" id="pickModal" role="dialog" aria-modal="true" aria-label="Choose collection"><div class="dialog" style="max-width:420px" id="pickDialog"></div></div>
 <div class="modal" id="helpModal" role="dialog" aria-modal="true" aria-label="Help"><div class="dialog" style="max-width:640px" id="helpDialog"></div></div>
+<div class="modal" id="importModal" role="dialog" aria-modal="true" aria-label="Add photos"><div class="dialog" style="max-width:860px" id="importDialog"></div></div>
+<div class="modal" id="settingsModal" role="dialog" aria-modal="true" aria-label="Settings"><div class="dialog" style="max-width:600px" id="settingsDialog"></div></div>
 <div class="toast" id="toast" role="status"></div>
 
 <script src="data.js"></script>
+<script>window.ADDED = [];</script>
+<script src="added.js" onerror="window.ADDED=[]"></script>
 <script>
 (function(){
 "use strict";
-const P = window.PHOTOS || [];
+const P = (window.PHOTOS || []).concat(window.ADDED || []);
 const $ = s => document.querySelector(s);
 const PAGE = 150;
 const byPath = new Map(P.map(p => [p.p, p]));
@@ -389,6 +411,7 @@ function run() {
   const byDate = (a, b, dir) => (a.d === b.d ? (a.p < b.p ? -1 : 1) : (a.d < b.d ? -dir : dir));
   if (sort === "new" || (sort === "best" && !regs.length && !keepOrder)) out.sort((a, b) => byDate(a[1], b[1], -1));
   else if (sort === "old") out.sort((a, b) => byDate(a[1], b[1], 1));
+  else if (sort === "added") out.sort((a, b) => (b[1].added || "").localeCompare(a[1].added || "") || byDate(a[1], b[1], -1));
   else if (sort === "prop") out.sort((a, b) => (label(a[1]) + a[1].d).localeCompare(label(b[1]) + b[1].d) || (a[1].p < b[1].p ? -1 : 1));
   else if (!keepOrder) out.sort((a, b) => b[0] - a[0] || byDate(a[1], b[1], -1));
   results = out.map(x => x[1]);
@@ -432,8 +455,8 @@ function tileHTML(p, i) {
     <img loading="lazy" src="${thumbUrl(p.th)}" alt="">
     <button class="ov ck${sel ? " on" : ""}" title="Select (shift-click for a range)" aria-label="Select">✓</button>
     <button class="ov fav${f ? " on" : ""}" title="Favorite" aria-label="Favorite">♥</button>
-    ${orient(p) === "port" ? '<span class="badge">vertical</span>' : ""}
-    <div class="info"><div class="room">${esc(p.r || pretty(p.v) || "photo")}</div><div class="addr">${esc(fmtDate(p.d))} · ${esc(label(p))}</div></div></div>`;
+    ${p.u ? '<span class="badge new">not tagged yet</span>' : orient(p) === "port" ? '<span class="badge">vertical</span>' : ""}
+    <div class="info"><div class="room">${esc(p.r || pretty(p.v) || (p.u ? "new photo" : "photo"))}</div><div class="addr">${esc(fmtDate(p.d))} · ${esc(label(p))}</div></div></div>`;
 }
 function more() {
   let html = "";
@@ -815,6 +838,10 @@ function startLifecycle() {
     document.body.innerHTML = `<div style="max-width:520px;margin:15vh auto;text-align:center;padding:0 16px"><img src="assets/logo.png" alt="Home Star Staging" style="max-width:280px;width:100%"><h2 style="color:var(--accent-dark)">Photo Finder is closed</h2><p class="note">You can close this tab. To open it again, double-click <b>Photo Finder</b> on the drive.</p></div>`;
   };
   setTimeout(() => checkUpdate(false), 1500);
+  $("#btnAdd").hidden = false; $("#btnSettings").hidden = false;
+  $("#btnAdd").onclick = openImport;
+  $("#btnSettings").onclick = openSettings;
+  refreshTagBanner();
 }
 let updating = false;
 async function checkUpdate(force) {
@@ -854,6 +881,223 @@ function showUpdate(s) {
 }
 document.querySelectorAll(".modal").forEach(m => m.addEventListener("click", e => { if (e.target === m) m.classList.remove("open"); }));
 
+// ---------- settings (Claude key + monthly limit; the key stays on this computer, never on the drive)
+const money = v => "$" + (v < 0.1 && v > 0 ? v.toFixed(3) : v.toFixed(2));
+async function openSettings() {
+  const d = $("#settingsDialog");
+  let s;
+  try { s = await api("/api/settings"); } catch (e) { return toast(e.message); }
+  d.innerHTML = `<button class="close" data-x="1" aria-label="Close">×</button><h2>Settings</h2>
+    <h3 style="margin:14px 0 4px;font-size:15px">AI tagging with Claude</h3>
+    <p class="note" style="margin-top:0">New photos you add get described automatically (room, style, colors, objects) so you can search them like the rest.
+      This uses your own Claude API key and is billed to your Anthropic account, usually well under $1 per 1,000 photos.
+      Each new photo is sent to Anthropic (the maker of Claude) to be described. Photos already on the drive are never sent again.</p>
+    <p style="margin:6px 0">${s.hasKey ? `<span class="okc">✓ Key saved</span> <span class="note">(${esc(s.keyHint)})</span>` : `<span class="warn">No key yet.</span>`}</p>
+    <label class="f">${s.hasKey ? "Replace key" : "Paste your Claude API key"}<input type="password" id="setKey" autocomplete="off" placeholder="sk-ant-…"></label>
+    <p class="note">Get a key: sign in to your Anthropic account at <b>platform.claude.com</b>, open <b>API keys</b>, click <b>Create key</b>, copy it and paste it here.</p>
+    <p style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="setTest">Test key</button><button class="btn primary" id="setSave">Save</button>${s.hasKey ? `<button class="btn" id="setRemove">Remove saved key</button>` : ""}<span id="setMsg" class="note" style="align-self:center"></span></p>
+    <label class="f">Monthly spending limit (US $)<input type="number" min="0" step="1" id="setCap" value="${s.monthlyCap}" style="max-width:160px"></label>
+    <p class="note">Spent this month: <b>${money(s.spentThisMonth)}</b>. Tagging stops when it reaches the limit.</p>
+    <p class="note">The key is saved only on this computer (${esc(s.storedIn)}), not on the drive. On another computer you'd enter it again.</p>`;
+  $("#settingsModal").classList.add("open");
+  d.onclick = e => { if (e.target.dataset.x) $("#settingsModal").classList.remove("open"); };
+  const msg = t => $("#setMsg").innerHTML = t;
+  $("#setTest").onclick = async () => {
+    msg("Testing…");
+    try { await api("/api/settings/test", {method: "POST", body: JSON.stringify({apiKey: $("#setKey").value})}); msg('<span class="okc">✓ The key works.</span>'); }
+    catch (e) { msg(`<span class="warn">${esc(e.message)}</span>`); }
+  };
+  $("#setSave").onclick = async () => {
+    const key = $("#setKey").value.trim();
+    if (key) {
+      msg("Checking the key…");
+      try { await api("/api/settings/test", {method: "POST", body: JSON.stringify({apiKey: key})}); }
+      catch (e) { return msg(`<span class="warn">${esc(e.message)}</span>`); }
+    }
+    try {
+      await api("/api/settings", {method: "PUT", body: JSON.stringify({apiKey: key || null, monthlyCap: +$("#setCap").value})});
+      $("#settingsModal").classList.remove("open"); toast("Settings saved"); refreshTagBanner();
+    } catch (e) { msg(`<span class="warn">${esc(e.message)}</span>`); }
+  };
+  const rm = $("#setRemove");
+  if (rm) rm.onclick = async () => {
+    if (!confirm("Remove the saved Claude key from this computer?")) return;
+    await api("/api/settings", {method: "PUT", body: JSON.stringify({removeKey: true})}).catch(() => {});
+    openSettings(); refreshTagBanner();
+  };
+}
+
+// ---------- tagging bar
+let tagPoll = null;
+async function refreshTagBanner() {
+  let t;
+  try { t = await (await fetch("/api/tag/status", {cache: "no-store"})).json(); } catch (e) { return; }
+  const b = $("#tagBanner"), r = t.run || {};
+  if (r.running) {
+    b.hidden = false;
+    b.innerHTML = `<b>Tagging new photos…</b> <span>${r.done + r.failed} of ${r.total} done · ${money(r.spentRun || 0)} so far. You can keep browsing.</span><span class="spacer"></span><button class="btn" id="tagStop">Stop</button>`;
+    $("#tagStop").onclick = () => api("/api/tag/stop", {method: "POST"}).then(refreshTagBanner);
+    if (!tagPoll) tagPoll = setInterval(refreshTagBanner, 2000);
+    return;
+  }
+  if (tagPoll) {
+    clearInterval(tagPoll); tagPoll = null;
+    try { sessionStorage.setItem("pf:afterTag", JSON.stringify(r)); } catch (e) {}
+    return location.reload();
+  }
+  if (!t.untagged) { b.hidden = true; return; }
+  b.hidden = false;
+  const n = t.untagged, err = r.lastError ? `<span class="warn">Last try: ${esc(r.lastError)}</span> ` : "";
+  b.innerHTML = `${err}<b>${n} new photo${n > 1 ? "s aren't" : " isn't"} tagged yet</b> <span>(they only show up when you search an address, city or date).</span><span class="spacer"></span>` +
+    (t.hasKey ? `<button class="btn primary" id="tagGo">Tag ${n > 1 ? "them" : "it"} now · about ${money(t.estimate)}</button>` : `<button class="btn primary" id="tagSetup">Set up AI tagging</button>`);
+  if (t.hasKey) $("#tagGo").onclick = async () => {
+    try { await api("/api/tag/start", {method: "POST"}); refreshTagBanner(); } catch (e) { toast(e.message, 7000); }
+  };
+  else $("#tagSetup").onclick = openSettings;
+}
+
+// ---------- add photos
+let IMP = null;
+function openImport() {
+  IMP = {session: null, files: [], results: [], busy: false};
+  const d = $("#importDialog");
+  d.innerHTML = `<button class="close" data-x="1" aria-label="Close">×</button><h2>Add photos</h2>
+    <div class="sub">Add photos from one home at a time. They're copied onto the drive into <b>HSS › Photos</b>. Photos already on the drive are skipped automatically.</div>
+    <div class="drop" id="impDrop"><b>Drag photos or a folder here</b><br><span class="note">or</span><br>
+      <label class="btn primary" style="margin-top:6px">Choose photos<input type="file" id="impFiles" accept=".jpg,.jpeg,.png,.heic,image/jpeg,image/png" multiple hidden></label>
+      <label class="btn" style="margin-top:6px">Choose a folder<input type="file" id="impFolder" webkitdirectory hidden></label></div>
+    <div id="impBody"></div>`;
+  $("#importModal").classList.add("open");
+  d.onclick = e => { if (e.target.dataset.x) closeImport(); };
+  const take = list => { const fs = [...list].filter(f => /\.(jpe?g|png|heic|heif)$/i.test(f.name)); if (fs.length) uploadAll(fs); else toast("No photos found there (JPG or PNG)."); };
+  $("#impFiles").onchange = e => take(e.target.files);
+  $("#impFolder").onchange = e => take(e.target.files);
+  const drop = $("#impDrop");
+  drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
+  drop.ondragleave = () => drop.classList.remove("over");
+  drop.ondrop = async e => {
+    e.preventDefault(); drop.classList.remove("over");
+    const files = [];
+    const walk = async entry => {
+      if (entry.isFile) files.push(await new Promise((res, rej) => entry.file(res, rej)));
+      else if (entry.isDirectory) {
+        const rd = entry.createReader();
+        let batch;
+        do { batch = await new Promise((res, rej) => rd.readEntries(res, rej)); for (const x of batch) await walk(x); } while (batch.length);
+      }
+    };
+    const entries = [...e.dataTransfer.items].map(i => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean);
+    if (entries.length) { for (const en of entries) await walk(en); take(files); } else take(e.dataTransfer.files);
+  };
+}
+function closeImport() {
+  if (IMP && IMP.busy && !confirm("Stop adding these photos?")) return;
+  if (IMP && IMP.session) api("/api/import/cancel", {method: "POST", body: JSON.stringify({session: IMP.session})}).catch(() => {});
+  IMP = null; $("#importModal").classList.remove("open");
+}
+async function uploadAll(files) {
+  $("#impDrop").hidden = true;
+  IMP.busy = true; IMP.files = files; IMP.results = new Array(files.length);
+  const body = $("#impBody");
+  body.innerHTML = `<p><b>Checking ${files.length} photo${files.length > 1 ? "s" : ""}…</b> <span id="impN" class="note"></span></p><div class="progress"><div id="impBar"></div></div>`;
+  try { IMP.session = (await api("/api/import/start", {method: "POST"})).session; }
+  catch (e) { body.innerHTML = `<p class="warn">${esc(e.message)}</p>`; IMP.busy = false; return; }
+  let next = 0, done = 0;
+  const worker = async () => {
+    while (IMP && next < files.length) {
+      const k = next++, f = files[k];
+      try {
+        const r = await fetch(`/api/import/file?session=${IMP.session}&name=${encodeURIComponent(f.name)}`, {method: "POST", headers: {"X-Photo-Finder": "1"}, body: f});
+        const j = await r.json();
+        IMP.results[k] = r.ok ? j : {status: "unsupported", name: f.name, message: j.error || "upload failed"};
+      } catch (e) { IMP.results[k] = {status: "unsupported", name: f.name, message: "upload failed"}; }
+      done++;
+      if (!IMP) return;
+      $("#impBar").style.width = (100 * done / files.length) + "%"; $("#impN").textContent = `${done} of ${files.length}`;
+    }
+  };
+  await Promise.all([worker(), worker(), worker()]);
+  if (!IMP) return;
+  IMP.busy = false;
+  showReview();
+}
+async function showReview() {
+  const R = IMP.results.map((r, k) => Object.assign({k, include: r.status === "new"}, r));
+  IMP.review = R;
+  const cnt = s => R.filter(r => r.status === s).length;
+  const nNew = cnt("new"), nNear = cnt("near"), nDup = cnt("duplicate") + cnt("repeat"), nBad = cnt("unsupported");
+  const badge = r => ({new: '<span class="tagline st-new">new</span>', near: '<span class="tagline st-near">looks familiar</span>'}[r.status] || "");
+  const shown = R.filter(r => r.status === "new" || r.status === "near");
+  let props = [];
+  try { props = await api("/api/import/properties"); } catch (e) {}
+  IMP.props = props;
+  const dates = R.map(r => r.date).filter(Boolean).sort();
+  const guessDate = dates[0] || new Date().toISOString().slice(0, 10).replace(/-/g, "");
+  const iso = d => `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}`;
+  $("#impBody").innerHTML = `
+    <p>${nNew ? `<b>${nNew} new</b>` : "No new photos"}${nNear ? ` · <b>${nNear}</b> look like photos already on the drive (small picture = the one on the drive; not ticked, tick any you still want)` : ""}${nDup ? ` · ${nDup} already on the drive (skipped)` : ""}${nBad ? ` · <span class="warn">${nBad} couldn't be read</span>` : ""}</p>
+    ${nBad ? `<details class="note"><summary>Which ones couldn't be read?</summary><ul>${R.filter(r => r.status === "unsupported").map(r => `<li>${esc(r.name)}: ${esc(r.message || "")}</li>`).join("")}</ul></details>` : ""}
+    ${nDup ? `<details class="note"><summary>Which ones were already on the drive?</summary><ul>${R.filter(r => r.status === "duplicate" || r.status === "repeat").slice(0, 200).map(r => `<li>${esc(r.name)} = ${esc(r.match || "")}</li>`).join("")}</ul></details>` : ""}
+    ${shown.length ? `<div class="imgrid">${shown.map(r => `<figure class="${r.include ? "" : "off"}" data-k="${r.k}"><input type="checkbox" ${r.include ? "checked" : ""} aria-label="Include ${esc(r.name)}"><img src="${URL.createObjectURL(IMP.files[r.k])}" alt="">${r.matchThumb ? `<img src="${thumbUrl(r.matchThumb)}" alt="" title="Already on the drive: ${esc(r.match)}" style="position:absolute;right:4px;bottom:26px;width:42%;aspect-ratio:3/2;object-fit:cover;border:2px solid #fff;border-radius:4px;box-shadow:0 1px 4px rgba(0,0,0,.4)">` : ""}<figcaption title="${esc(r.match ? "Already on the drive: " + r.match : r.name)}">${badge(r)} ${esc(r.name)}</figcaption></figure>`).join("")}</div>
+    <h3 style="margin:14px 0 4px;font-size:15px">Which home are these from?</h3>
+    <label class="opt"><input type="radio" name="impWhere" value="new" checked><span>A home that isn't on the drive yet</span></label>
+    <label class="opt"><input type="radio" name="impWhere" value="old" ${props.length ? "" : "disabled"}><span>A home already on the drive (adds to its folder)</span></label>
+    <div id="impNew"><div class="grid2">
+      <label class="f">Street address<input id="hA" placeholder="123 Main Street"></label>
+      <label class="f">City<input id="hC" placeholder="Plano"></label>
+      <label class="f">State<input id="hS" value="TX" maxlength="2"></label>
+      <label class="f">ZIP<input id="hZ" inputmode="numeric" maxlength="5"></label>
+      <label class="f">Shoot date<input id="hD" type="date" value="${iso(guessDate)}"></label></div>
+      <p class="note">${dates.length ? "Date filled in from the photos." : ""} Photos go into a folder named date + address, like the others.</p></div>
+    <div id="impOld" hidden><label class="f">Find the home<input id="hFind" list="hList" placeholder="Start typing the address…"></label>
+      <datalist id="hList">${props.map(p => `<option value="${esc(propLabel(p))}">`).join("")}</datalist></div>
+    <div id="impMsg" class="note"></div>
+    <p style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" data-x="1">Cancel</button><button class="btn primary" id="impGo"></button></p>` :
+    `<p style="display:flex;justify-content:flex-end"><button class="btn primary" data-x="1">Close</button></p>`}`;
+  if (!shown.length) { api("/api/import/cancel", {method: "POST", body: JSON.stringify({session: IMP.session})}).catch(() => {}); IMP.session = null; return; }
+  const setGoLabel = () => { const n = R.filter(r => r.include).length; $("#impGo").textContent = `Add ${n} photo${n === 1 ? "" : "s"}`; $("#impGo").disabled = !n; };
+  setGoLabel();
+  $("#impBody").querySelector(".imgrid").onchange = e => {
+    const fig = e.target.closest("figure"); const r = R[+fig.dataset.k];
+    r.include = e.target.checked; fig.classList.toggle("off", !r.include); setGoLabel();
+  };
+  $("#impBody").querySelectorAll('input[name=impWhere]').forEach(i => i.onchange = () => { const old = i.value === "old" && i.checked; $("#impOld").hidden = !old; $("#impNew").hidden = old; });
+  $("#impGo").onclick = commitImport;
+}
+const propLabel = p => `${p.a}, ${p.c} · ${fmtDate(p.d)} (${p.count} photo${p.count === 1 ? "" : "s"})`;
+async function commitImport() {
+  const msg = $("#impMsg"), go = $("#impGo");
+  const include = IMP.review.filter(r => r.include).map(r => r.id);
+  const req = {session: IMP.session, include};
+  if (document.querySelector('input[name=impWhere]:checked').value === "old") {
+    const p = IMP.props.find(p => propLabel(p) === $("#hFind").value);
+    if (!p) return msg.innerHTML = '<span class="warn">Pick the home from the list as you type.</span>';
+    req.folder = p.folder;
+  } else {
+    req.home = {A: $("#hA").value, C: $("#hC").value, S: $("#hS").value, Z: $("#hZ").value, D: $("#hD").value.replace(/-/g, "")};
+    if (!req.home.A.trim() || !req.home.C.trim()) return msg.innerHTML = '<span class="warn">Enter the street address and city.</span>';
+  }
+  go.disabled = true; msg.textContent = "Adding photos to the drive…"; IMP.busy = true;
+  try {
+    const r = await api("/api/import/commit", {method: "POST", body: JSON.stringify(req)});
+    IMP.busy = false; IMP.session = null;
+    try { sessionStorage.setItem("pf:afterImport", JSON.stringify(r)); } catch (e) {}
+    location.reload();
+  } catch (e) { IMP.busy = false; go.disabled = false; msg.innerHTML = `<span class="warn">${esc(e.message)}</span>`; }
+}
+function afterReloadNotes() {
+  try {
+    const imp = JSON.parse(sessionStorage.getItem("pf:afterImport") || "null");
+    const tag = JSON.parse(sessionStorage.getItem("pf:afterTag") || "null");
+    sessionStorage.removeItem("pf:afterImport"); sessionStorage.removeItem("pf:afterTag");
+    if (imp) {
+      toast(`Added ${imp.added} photo${imp.added === 1 ? "" : "s"} to ${imp.folder}.` + (imp.reusedTags ? ` ${imp.reusedTags} already had tags.` : ""), 6000);
+      $("#sort").value = "added"; $("#q").value = ""; run();
+    }
+    if (tag) toast(`Tagging finished: ${tag.done} tagged${tag.failed ? `, ${tag.failed} couldn't be tagged` : ""} · ${money(tag.spentRun || 0)}.`, 7000);
+  } catch (e) {}
+}
+
 // ---------- wiring
 let timer; $("#q").addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(run, 150); });
 Object.values(filterSel).forEach(s => $(s).addEventListener("change", run));
@@ -875,6 +1119,7 @@ new IntersectionObserver(es => { if (es[0].isIntersecting && shown < results.len
   if (!P.length) $("#none").textContent = "No photo data found. This page needs to stay in the HSS/App folder on the drive.";
   run();
   if (SERVER) startLifecycle();
+  afterReloadNotes();
 })();
 })();
 </script>

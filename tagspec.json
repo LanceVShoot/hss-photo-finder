@@ -1,0 +1,90 @@
+{
+ "schema": {
+  "type": "object",
+  "properties": {
+   "view": {
+    "type": "string",
+    "enum": [
+     "interior",
+     "exterior_front",
+     "exterior_back",
+     "exterior_side",
+     "aerial",
+     "twilight",
+     "detail",
+     "community_amenity",
+     "floor_plan",
+     "other"
+    ]
+   },
+   "room": {
+    "type": "string"
+   },
+   "caption": {
+    "type": "string"
+   },
+   "objects": {
+    "type": "array",
+    "items": {
+     "type": "string"
+    }
+   },
+   "colors": {
+    "type": "array",
+    "items": {
+     "type": "object",
+     "properties": {
+      "color": {
+       "type": "string"
+      },
+      "object": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "color",
+      "object"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "materials": {
+    "type": "array",
+    "items": {
+     "type": "string"
+    }
+   },
+   "features": {
+    "type": "array",
+    "items": {
+     "type": "string"
+    }
+   },
+   "style": {
+    "type": "array",
+    "items": {
+     "type": "string"
+    }
+   },
+   "keywords": {
+    "type": "array",
+    "items": {
+     "type": "string"
+    }
+   }
+  },
+  "required": [
+   "view",
+   "room",
+   "caption",
+   "objects",
+   "colors",
+   "materials",
+   "features",
+   "style",
+   "keywords"
+  ],
+  "additionalProperties": false
+ },
+ "prompt": "You are cataloging a real estate photography archive so a marketing team can search it for social media images.\nTag this photo as exhaustively as you can. People will search for things like \"wall clock\", \"red pillows\", \"purple\", \"fireplace\", \"white rug\", \"pool at night\".\n\n- room: the space shown, lowercase (e.g. \"kitchen\", \"living room\", \"primary bedroom\", \"primary bathroom\", \"backyard\", \"pool\", \"front yard\", \"garage\", \"home office\", \"dining room\", \"entryway\", \"staircase\", \"laundry room\", \"patio\"). Use \"exterior\" or \"aerial\" when no single room applies.\n- caption: one plain sentence describing the shot.\n- objects: every distinct visible object, specific and singular, lowercase (\"wall clock\", \"throw pillow\", \"sectional sofa\", \"loveseat\", \"bookshelf\", \"pendant light\", \"bar stool\", \"area rug\", \"ceiling fan\", \"potted plant\", \"tv\"). Include small decor items. No duplicates.\n- colors: color + object pairs for notable colored items (\"red\" + \"throw pillow\", \"navy\" + \"kitchen island\", \"white\" + \"area rug\"). Use common color words.\n- materials: visible surface materials (\"quartz countertop\", \"hardwood floor\", \"brick\", \"stone fireplace surround\", \"shiplap\").\n- features: selling features (\"vaulted ceiling\", \"fireplace\", \"kitchen island\", \"walk-in shower\", \"covered patio\", \"pool\", \"lake view\", \"built-in shelving\").\n- style: design styles if clear (\"modern farmhouse\", \"traditional\", \"mid-century modern\", \"contemporary\"); empty list if unclear.\n- keywords: extra search terms and synonyms not already listed (e.g. \"couch\" when you listed \"sofa\", \"lounge\", \"cozy\", \"bright\", \"open concept\", \"outdoor living\", \"curb appeal\").\nOnly tag what is actually visible."
+}

@@ -45,6 +45,7 @@ func runServer(wantPort int, openTab bool) {
 	home, _ := os.UserHomeDir()
 	exportDir = filepath.Join(home, "Downloads", "Photo Finder")
 	cleanupAfterUpdate()
+	cleanupImports()
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("/api/info", func(w http.ResponseWriter, r *http.Request) {
@@ -68,6 +69,16 @@ func runServer(wantPort int, openTab bool) {
 	mux.HandleFunc("/api/open-folder", handleOpenFolder)
 	mux.HandleFunc("/api/update/status", handleUpdateStatus)
 	mux.HandleFunc("/api/update/apply", handleUpdateApply)
+	mux.HandleFunc("/api/settings", handleSettings)
+	mux.HandleFunc("/api/settings/test", handleSettingsTest)
+	mux.HandleFunc("/api/import/start", handleImportStart)
+	mux.HandleFunc("/api/import/file", handleImportFile)
+	mux.HandleFunc("/api/import/properties", handleImportProperties)
+	mux.HandleFunc("/api/import/commit", handleImportCommit)
+	mux.HandleFunc("/api/import/cancel", handleImportCancel)
+	mux.HandleFunc("/api/tag/status", handleTagStatus)
+	mux.HandleFunc("/api/tag/start", handleTagStart)
+	mux.HandleFunc("/api/tag/stop", handleTagStop)
 	files := http.FileServer(http.Dir(lib))
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/" {
@@ -75,7 +86,7 @@ func runServer(wantPort int, openTab bool) {
 			return
 		}
 		// programs and logs are not for the browser
-		if strings.HasPrefix(r.URL.Path, "/App/bin") || strings.HasPrefix(r.URL.Path, "/App/.") || strings.HasSuffix(r.URL.Path, ".txt") {
+		if strings.HasPrefix(r.URL.Path, "/App/bin") || strings.HasPrefix(r.URL.Path, "/App/.") || strings.HasSuffix(r.URL.Path, ".txt") || strings.HasSuffix(r.URL.Path, ".jsonl") {
 			http.NotFound(w, r)
 			return
 		}
@@ -182,7 +193,7 @@ func (t *tabs) bye(id string) {
 
 func (t *tabs) watch() {
 	for range time.Tick(watchEvery) {
-		if updateBusy() {
+		if updateBusy() || taggingBusy() {
 			continue
 		}
 		t.mu.Lock()

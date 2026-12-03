@@ -25,6 +25,18 @@ The page can also be opened directly as a file (`HSS/App/index.html`) for basic 
 downloads; the server adds social-media exports, image copy, Show in Finder/Explorer, and
 collections saved on the drive.
 
+## Adding photos and AI tagging
+
+**Add photos** copies photos into `HSS/Photos/<date-address>/` and records them in `HSS/App/added.js`
+(merged with `data.js` by the page). Exact duplicates are recognized by md5 (`data.js` thumbnails are named by
+the delivered file's md5; `App/fingerprints.json` maps the md5 of each file as it is on the drive now).
+Near-duplicates use a 64-bit dHash compared with the `dhash` column of `Reports/Photo list.csv`.
+
+Tagging uses the person's own Claude API key, kept in the per-user config folder
+(`%APPDATA%\HSS Photo Finder` / `~/Library/Application Support/HSS Photo Finder`), never on the drive and
+never sent back to the browser. Every result is appended to `App/tags.jsonl` keyed by md5, so nothing is
+tagged twice. Spending is tracked per month against a limit set in Settings.
+
 ## Updates
 
 On start, the server checks this repo's latest GitHub release. If it is newer than `HSS/App/version.json`,
