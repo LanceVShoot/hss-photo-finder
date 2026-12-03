@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Start Here · Home Star Staging Photo Library</title>
+<link rel="icon" href="HSS/App/assets/icon.png">
+<style>
+:root{color-scheme:light;--fg:#14183a;--muted:#5d6275;--line:#e3e5ee;--blue:#2729c1;--navy:#0f1c6a;--red:#e90503;--soft:#f4f5fd}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:var(--fg);font:17px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+.top{height:5px;background:linear-gradient(90deg,var(--navy),var(--blue) 60%,var(--red) 60%)}
+main{max-width:760px;margin:0 auto;padding:28px 20px 60px}
+.logo{display:block;max-width:340px;width:80%;margin:6px 0 18px}
+h1{font-size:30px;line-height:1.2;margin:0 0 6px;color:var(--navy)}
+.lead{color:var(--muted);margin:0 0 26px}
+.step{display:flex;gap:16px;align-items:flex-start;border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin:0 0 14px}
+.step .n{flex:none;width:38px;height:38px;border-radius:50%;background:var(--blue);color:#fff;font-weight:700;display:grid;place-items:center;font-size:18px}
+.step.star .n{background:var(--red)}
+.step h2{margin:2px 0 4px;font-size:20px}
+.step p{margin:4px 0}
+.big{font-size:20px}
+.file{display:inline-flex;align-items:center;gap:8px;background:var(--soft);border:1px solid #d7daf6;border-radius:8px;padding:2px 10px;font-weight:600;white-space:nowrap}
+.file img{width:20px;height:20px}
+.os{display:none}
+body.win .os.win, body.mac .os.mac, body.other .os.win, body.other .os.mac{display:block}
+h3{margin:34px 0 8px;font-size:19px;color:var(--navy)}
+.tree{font:15px/1.7 ui-monospace,Menlo,Consolas,monospace;background:var(--soft);border-radius:10px;padding:12px 16px;overflow:auto}
+.tree b{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--navy)}
+.tree span{color:var(--muted);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:14px}
+details{border-top:1px solid var(--line);padding:12px 0}
+summary{cursor:pointer;font-weight:600}
+details p,details li{color:#2b2f45}
+a{color:var(--blue)}
+.foot{margin-top:40px;color:var(--muted);font-size:14px}
+</style>
+</head>
+<body class="other">
+<div class="top"></div>
+<main>
+  <img class="logo" src="HSS/App/assets/logo.png" alt="Home Star Staging">
+  <h1>Your staging photo library</h1>
+  <p class="lead">Every photo from your staged homes, searchable by room, style, color and anything in the picture. Find photos for social media posts or to show clients in a few clicks.</p>
+
+  <div class="step">
+    <div class="n">1</div>
+    <div>
+      <h2>Open Photo Finder</h2>
+      <div class="os win">
+        <p class="big">Double-click <span class="file"><img src="HSS/App/assets/icon.png" alt="">Photo Finder</span> on this drive.</p>
+        <p>It's right next to this file. On some computers it shows as <b>Photo Finder.exe</b>.</p>
+      </div>
+      <div class="os mac">
+        <p class="big">On a Mac: open the <b>HSS</b> folder, then <b>App</b>, then double-click <span class="file"><img src="HSS/App/assets/icon.png" alt="">Photo Finder (Mac)</span>.</p>
+      </div>
+      <p>Your web browser opens with the photo library. Nothing gets installed on your computer, and no internet is needed.</p>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="n">2</div>
+    <div>
+      <h2>Search, pick, export</h2>
+      <p>Type what you're looking for, like <i>"navy island"</i>, <i>"red pillows"</i> or <i>"pool"</i>, or use the filters. Click the ✓ on photos you like, then press <b>Export</b>. You'll get ready-to-post sizes for Instagram, Stories, Facebook and Pinterest, saved to <b>Downloads › Photo Finder</b>.</p>
+      <p>Press <b>? Help</b> in Photo Finder any time for tips.</p>
+    </div>
+  </div>
+
+  <div class="step star">
+    <div class="n">3</div>
+    <div>
+      <h2>Done? Close the browser tab</h2>
+      <p>That's all. Photo Finder turns itself off a minute after the tab closes. There's no other window to close.</p>
+    </div>
+  </div>
+
+  <h3>What's on this drive</h3>
+  <div class="tree">
+    <b>START HERE</b> <span>this page</span><br>
+    <b>Photo Finder</b> <span>double-click to search the photos (Windows)</span><br>
+    <b>HSS</b><br>
+    &nbsp;&nbsp;├─ <b>Photos</b> <span>one folder per home, named date + address, e.g. "20230415-123 Main Street-Plano-TX-75024"</span><br>
+    &nbsp;&nbsp;├─ <b>Reports</b> <span>records of what's on the drive (safe to ignore)</span><br>
+    &nbsp;&nbsp;└─ <b>App</b> <span>what Photo Finder needs to run (please don't change anything in here)</span>
+  </div>
+  <p>You can also open the <b>Photos</b> folder directly and browse like any other folder. Every photo has its tags built in, so searching in File Explorer or Finder works too.</p>
+
+  <h3>If something isn't working</h3>
+  <details>
+    <summary>Windows says "Windows protected your PC"</summary>
+    <p>Click <b>More info</b>, then <b>Run anyway</b>. Windows shows this for small programs that don't come from a big software company. It only happens the first time.</p>
+  </details>
+  <details>
+    <summary>Antivirus blocked Photo Finder</summary>
+    <p>Choose "Allow" or "Restore" for <b>Photo Finder</b>. It only reads the photos on this drive and saves the photos you export into your Downloads folder.</p>
+  </details>
+  <details>
+    <summary>Photo Finder says it has closed</summary>
+    <p>It turns itself off when no browser tab has been open for a while. Just double-click <b>Photo Finder</b> on the drive again. Your favorites and collections are saved on the drive.</p>
+  </details>
+  <details>
+    <summary>Photo Finder won't open at all</summary>
+    <p>You can still search and download photos: <a href="HSS/App/index.html">open the basic photo search</a>. It searches and downloads original photos, but it can't make social-media sizes or save collections to the drive.</p>
+  </details>
+  <details>
+    <summary>Updates</summary>
+    <p>When a new version of Photo Finder is out and your computer is online, a blue bar appears at the top of Photo Finder. Click <b>Update now</b>. It takes under a minute and never changes your photos or collections.</p>
+  </details>
+
+  <p class="foot">Please keep the <b>HSS</b> folder and <b>Photo Finder</b> together at the top of this drive, and keep the drive plugged in while Photo Finder is open.</p>
+</main>
+<script>
+(function () {
+  var ua = navigator.userAgent, b = document.body;
+  b.className = /Windows/i.test(ua) ? "win" : /Mac/i.test(ua) ? "mac" : "other";
+})();
+</script>
+</body>
+</html>

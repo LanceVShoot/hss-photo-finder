@@ -1,0 +1,882 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Home Star Staging · Photo Library</title>
+<link rel="icon" href="assets/icon.png">
+<style>
+/* Home Star Staging brand: white, house blue, star red */
+:root{color-scheme:light;--bg:#ffffff;--fg:#14183a;--muted:#5d6275;--card:#fff;--line:#e3e5ee;--chip:#f1f2f8;--chip-hi:#dfe1fb;--accent:#2729c1;--accent-dark:#0f1c6a;--accent-fg:#fff;--sel:#2729c1;--fav:#e90503;--star:#e90503;--shade:rgba(10,14,40,.92);--ok:#15803d;--warn:#b41008}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+.btn{font-size:13.5px;padding:7px 12px;border-radius:7px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.btn:disabled{opacity:.5;cursor:default}
+.link{background:none;border:0;color:var(--accent);cursor:pointer;padding:0;font-size:13px}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 16px 8px;box-shadow:0 1px 0 rgba(39,41,193,.04)}
+header::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,var(--accent-dark),var(--accent) 60%,var(--star) 60%,var(--star))}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;max-width:1700px;margin:0 auto}
+h1{margin:0 10px 0 0;display:flex;align-items:center;gap:10px;white-space:nowrap;font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--accent-dark)}
+h1 img{height:40px;width:auto;display:block}
+h1 span{border-left:2px solid var(--line);padding-left:10px}
+@media (max-width:640px){h1 span{display:none}h1 img{height:32px}}
+.btn.quit{color:var(--muted)}
+.banner{max-width:1700px;margin:8px auto 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#eef0ff;border:1px solid #c9ccf6;color:var(--accent-dark);border-radius:9px;padding:8px 12px;font-size:14px}
+.banner.bad{background:#fff1f0;border-color:#f6c4c0;color:var(--warn)}
+#q{flex:1 1 300px;min-width:0;font-size:16px;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+select{padding:7px 8px;border:1px solid var(--line);border-radius:7px;background:var(--card);max-width:170px;font-size:13.5px}
+.filters{margin-top:8px}
+#more-filters{max-width:1700px;margin:8px auto 0;border:1px solid var(--line);border-radius:8px;background:var(--card);padding:8px 12px;max-height:40vh;overflow:auto}
+#more-filters h3{font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin:8px 0 2px}
+.meta{max-width:1700px;margin:8px auto 0;color:var(--muted);font-size:13px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:4px;background:var(--chip-hi);color:var(--fg);border-radius:12px;padding:2px 4px 2px 10px;font-size:12.5px}
+.pill button{background:none;border:0;cursor:pointer;font-size:15px;line-height:1;padding:0 4px;color:inherit}
+.ex{color:var(--accent);cursor:pointer}
+.spacer{flex:1}
+main{max-width:1700px;margin:0 auto;padding:12px 16px 120px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--tile,230px),1fr));gap:10px}
+.tile{position:relative;background:var(--card);border:2px solid var(--line);border-radius:9px;overflow:hidden;cursor:pointer}
+.tile.sel{border-color:var(--sel);box-shadow:0 0 0 2px var(--sel)}
+.tile img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;background:var(--chip)}
+.tile .info{padding:5px 8px 7px;font-size:12.5px}
+.tile .room{font-weight:600;text-transform:capitalize;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .addr{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ov{position:absolute;top:6px;width:30px;height:30px;border-radius:50%;border:0;background:rgba(0,0,0,.45);color:#fff;font-size:16px;line-height:30px;text-align:center;cursor:pointer;opacity:0;transition:opacity .12s;padding:0}
+.tile:hover .ov,.tile:focus-within .ov,.ov.on,body.selecting .ov.ck{opacity:1}
+.ov.ck{left:6px}.ov.fav{right:6px}
+.ov.ck.on{background:var(--sel)}
+.ov.fav.on{color:var(--fav);background:rgba(255,255,255,.92)}
+.badge{position:absolute;left:8px;bottom:58px;background:rgba(0,0,0,.55);color:#fff;font-size:11px;padding:1px 6px;border-radius:8px}
+.prop-head{grid-column:1/-1;margin:12px 0 0;font-size:14px;font-weight:600;display:flex;gap:10px;align-items:baseline}
+.prop-head span{color:var(--muted);font-weight:400;font-size:12.5px}
+#more{display:block;margin:20px auto}
+.empty{color:var(--muted);text-align:center;padding:60px 0}
+#selbar{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;z-index:8;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.25);padding:8px 10px;display:none;gap:8px;align-items:center;flex-wrap:wrap;max-width:calc(100vw - 32px)}
+#selbar.show{display:flex}
+#selbar b{padding:0 6px}
+.chip{display:inline-block;background:var(--chip);border-radius:12px;padding:2px 9px;margin:3px 4px 0 0;font-size:12.5px;cursor:pointer;border:0;color:inherit}
+.chip.hit,.chip.on{background:var(--chip-hi)}
+.chip small{color:var(--muted)}
+/* lightbox */
+#box{position:fixed;inset:0;background:var(--shade);display:none;z-index:10}
+#box.open{display:grid;grid-template-columns:1fr 380px}
+@media (max-width:900px){#box.open{grid-template-columns:1fr;grid-template-rows:50vh 1fr}}
+.stage{position:relative;display:flex;align-items:center;justify-content:center;min-height:0;padding:16px}
+.stage img{max-width:100%;max-height:100%;object-fit:contain;border-radius:4px}
+.nav{position:absolute;top:50%;transform:translateY(-50%);background:rgba(255,255,255,.14);color:#fff;border:0;font-size:28px;width:44px;height:64px;border-radius:6px;cursor:pointer}
+.prev{left:8px}.next{right:8px}
+.side{background:var(--card);color:var(--fg);overflow:auto;padding:16px}
+.close{float:right;font-size:24px;background:none;border:0;color:var(--muted);cursor:pointer;line-height:1}
+.side h2{font-size:17px;margin:0 0 2px;text-transform:capitalize}
+.side .cap{margin:10px 0 6px}
+.side dt{font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-top:12px}
+.side dd{margin:4px 0 0}
+.path{font-size:12px;color:var(--muted);word-break:break-all}
+.actions{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:8px;z-index:30;font-size:13.5px;display:none;max-width:90vw}
+/* panels & modals */
+.panel{position:fixed;top:0;right:0;bottom:0;width:min(380px,100vw);background:var(--card);border-left:1px solid var(--line);z-index:12;display:none;flex-direction:column;box-shadow:-8px 0 30px rgba(0,0,0,.2)}
+.panel.open{display:flex}
+.panel header{position:static;display:flex;align-items:center;justify-content:space-between;background:var(--card)}
+.panel .body{overflow:auto;padding:12px 16px;flex:1}
+.coll{display:flex;align-items:center;gap:8px;padding:8px 6px;border-radius:7px;cursor:pointer}
+.coll:hover{background:var(--chip)}
+.coll .n{color:var(--muted);font-size:12.5px;margin-left:auto}
+.coll button{opacity:.6}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:20;display:none;align-items:center;justify-content:center;padding:16px}
+.modal.open{display:flex}
+.dialog{background:var(--card);color:var(--fg);border-radius:12px;max-width:980px;width:100%;max-height:92vh;overflow:auto;padding:18px 20px}
+.dialog h2{margin:0 0 4px;font-size:18px}
+.dialog .sub{color:var(--muted);font-size:13px;margin-bottom:12px}
+.cols{display:grid;grid-template-columns:300px 1fr;gap:20px}
+@media (max-width:760px){.cols{grid-template-columns:1fr}}
+fieldset{border:1px solid var(--line);border-radius:8px;margin:0 0 12px;padding:8px 12px}
+legend{font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);padding:0 4px}
+label.opt{display:flex;gap:8px;align-items:flex-start;padding:3px 0;font-size:14px;cursor:pointer}
+label.opt small{color:var(--muted);display:block;font-size:12px}
+input[type=text]{width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:7px;background:var(--bg)}
+.crops{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;align-items:start}
+.crop{position:relative;border-radius:6px;overflow:hidden;background:var(--chip);touch-action:none;cursor:grab;user-select:none}
+.crop img{display:block;width:100%;pointer-events:none}
+.crop .win{position:absolute;outline:2px solid #fff;box-shadow:0 0 0 9999px rgba(0,0,0,.55)}
+.progress{height:8px;background:var(--chip);border-radius:4px;overflow:hidden;margin:10px 0}
+.progress div{height:100%;width:0;background:var(--accent);transition:width .15s}
+.note{font-size:12.5px;color:var(--muted)}
+.warn{color:var(--warn)}
+.okc{color:var(--ok)}
+kbd{border:1px solid var(--line);border-radius:4px;padding:0 4px;font-size:11.5px}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <h1><img src="assets/logo.png" alt="Home Star Staging"><span>Photo Library</span></h1>
+    <input id="q" type="search" placeholder='Search anything: "red pillows", "wall clock", navy island, pool twilight, a street or city…' autofocus>
+    <select id="sort" title="Sort">
+      <option value="best">Best match</option><option value="new">Newest first</option><option value="old">Oldest first</option><option value="prop">Group by property</option>
+    </select>
+    <button class="btn" id="btnColl" title="Favorites and collections">♥ Collections</button>
+    <button class="btn" id="btnHelp" title="Help">? Help</button>
+    <button class="btn quit" id="btnQuit" title="Close Photo Finder" hidden>Close app</button>
+  </div>
+  <div class="banner" id="updBanner" hidden></div>
+  <div class="banner bad" id="downBanner" hidden>Photo Finder has closed. To keep going, double-click <b>&nbsp;Photo Finder&nbsp;</b> on the drive again.</div>
+  <div class="bar filters">
+    <select id="fRoom"><option value="">Any room</option></select>
+    <select id="fView"><option value="">Any shot type</option></select>
+    <select id="fStyle"><option value="">Any style</option></select>
+    <select id="fColor"><option value="">Any color</option></select>
+    <select id="fOrient"><option value="">Any shape</option><option value="land">Landscape</option><option value="port">Portrait (vertical)</option><option value="sq">Square-ish</option></select>
+    <select id="fCity"><option value="">Any city</option></select>
+    <select id="fYear"><option value="">Any year</option></select>
+    <button class="btn" id="btnMore">More filters ▾</button>
+    <span class="spacer"></span>
+    <label class="note" title="Photo size">Size <input id="size" type="range" min="140" max="420" step="10" value="230" style="vertical-align:middle;width:90px"></label>
+  </div>
+  <div id="more-filters" hidden></div>
+  <div class="meta"><span id="count"></span><span id="pills"></span><button class="link" id="reset" hidden>Clear all</button>
+    <span class="spacer"></span>
+    <button class="link" id="selAll">Select all results</button>
+    <span id="examples">Try: <span class="ex">red pillows</span> · <span class="ex">wall clock</span> · <span class="ex">navy</span> · <span class="ex">pool twilight</span> · <span class="ex">stone fireplace</span> · <span class="ex">nursery</span></span></div>
+</header>
+<main><div id="grid"></div><button class="btn" id="more" hidden>Show more</button><div id="none" class="empty" hidden>No photos match. Try a simpler word, like "clock" instead of "antique wall clock", or clear a filter.</div></main>
+
+<div id="selbar" role="toolbar" aria-label="Selected photos">
+  <b id="selN"></b>
+  <button class="btn primary" id="selExport">⤓ Export / copy out…</button>
+  <button class="btn" id="selFav">♥ Favorite</button>
+  <button class="btn" id="selAdd">+ Add to collection</button>
+  <button class="btn" id="selRemove" hidden>− Remove from this collection</button>
+  <button class="btn" id="selView">Show only selected</button>
+  <button class="btn" id="selClear">Clear</button>
+</div>
+
+<div id="box" role="dialog" aria-modal="true" aria-label="Photo">
+  <div class="stage"><img id="bImg" alt=""><button class="nav prev" aria-label="Previous">‹</button><button class="nav next" aria-label="Next">›</button></div>
+  <aside class="side" id="bSide"></aside>
+</div>
+
+<aside class="panel" id="collPanel" aria-label="Collections">
+  <header><b>Favorites &amp; collections</b><button class="close" data-close="collPanel" aria-label="Close">×</button></header>
+  <div class="body" id="collBody"></div>
+</aside>
+
+<div class="modal" id="exportModal" role="dialog" aria-modal="true" aria-label="Export photos"><div class="dialog" id="exportDialog"></div></div>
+<div class="modal" id="pickModal" role="dialog" aria-modal="true" aria-label="Choose collection"><div class="dialog" style="max-width:420px" id="pickDialog"></div></div>
+<div class="modal" id="helpModal" role="dialog" aria-modal="true" aria-label="Help"><div class="dialog" style="max-width:640px" id="helpDialog"></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="data.js"></script>
+<script>
+(function(){
+"use strict";
+const P = window.PHOTOS || [];
+const $ = s => document.querySelector(s);
+const PAGE = 150;
+const byPath = new Map(P.map(p => [p.p, p]));
+let results = [], shown = 0, current = -1, terms = [];
+let SERVER = false, INFO = {};
+const selected = new Set();
+let lastClick = -1;
+let scope = null; // {type:"coll"|"prop"|"similar"|"selected", ...}
+const facetOn = {f: new Set(), m: new Set(), o: new Set()};
+
+// ---------- helpers
+// This page lives in HSS/App/. Photos are in HSS/Photos/<property>/, previews in HSS/App/thumbs/.
+const enc = p => p.split("/").map(encodeURIComponent).join("/");
+const url = p => "../Photos/" + enc(p);
+const thumbUrl = th => enc(th);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pretty = v => (v || "").replace(/_/g, " ");
+const title = v => pretty(v).replace(/\b\w/g, c => c.toUpperCase());
+const label = p => [p.a, p.c, p.s].filter(Boolean).join(", ");
+const fmtDate = d => d && d.length === 8 ? `${d.slice(4,6)}/${d.slice(6)}/${d.slice(0,4)}` : (d || "");
+const folderOf = p => p.p.split("/")[0];
+const slug = s => (s || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const orient = p => !p.w || !p.h ? "" : p.w / p.h > 1.1 ? "land" : p.w / p.h < 0.9 ? "port" : "sq";
+const store = {
+  get(k, d) { try { const v = localStorage.getItem("pf:" + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem("pf:" + k, JSON.stringify(v)); } catch (e) {} }
+};
+function toast(msg, ms) { const t = $("#toast"); t.textContent = msg; t.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.display = "none", ms || 2600); }
+async function api(path, opts) {
+  opts = opts || {};
+  opts.headers = Object.assign({"X-Photo-Finder": "1"}, opts.headers || {});
+  const r = await fetch(path, opts);
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+
+// ---------- search index, built once
+for (const p of P) {
+  const lists = [p.o, p.col, p.m, p.f, p.st, p.k].map(l => (l || []).join(" | "));
+  p._hay = [p.r, pretty(p.v), p.cap, ...lists, p.a, p.c, p.s, p.z, p.d].join(" | ").toLowerCase();
+  p._items = [].concat(p.o || [], p.col || [], p.m || [], p.f || []).map(s => s.toLowerCase());
+  p._set = new Set([].concat(p.o || [], p.m || [], p.f || [], p.st || [], p.col || []).map(s => s.toLowerCase()));
+}
+function stem(w) {
+  if (w.length > 4 && w.endsWith("ies")) return w.slice(0, -3);
+  if (w.length > 4 && w.endsWith("ves")) return w.slice(0, -3);
+  if (w.length > 4 && /(ches|shes|sses|xes)$/.test(w)) return w.slice(0, -2);
+  if (w.length > 3 && w.endsWith("s") && !w.endsWith("ss")) return w.slice(0, -1);
+  return w;
+}
+function rx(t) { return new RegExp("(^|[^a-z0-9])" + stem(t).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")); }
+function score(p, regs, phrase) {
+  for (const r of regs) if (!r.test(p._hay)) return 0;
+  let s = 1;
+  if (regs.length > 1) {
+    if (p._items.some(it => regs.every(r => r.test(it)))) s += 4;
+    if (phrase && p._hay.includes(phrase)) s += 2;
+  }
+  if (regs.some(r => r.test((p.r || "").toLowerCase()))) s += 1;
+  return s;
+}
+
+// ---------- filters
+function counts(fn) { const c = {}; for (const p of P) for (const v of fn(p)) if (v) c[v] = (c[v] || 0) + 1; return c; }
+function fill(sel, c, fmt, limit) {
+  const el = $(sel);
+  Object.keys(c).sort((a, b) => c[b] - c[a]).slice(0, limit || 999).forEach(v => {
+    const o = document.createElement("option"); o.value = v; o.textContent = `${fmt ? fmt(v) : v} (${c[v].toLocaleString()})`; el.appendChild(o);
+  });
+}
+fill("#fRoom", counts(p => [p.r]), title, 80);
+fill("#fView", counts(p => [p.v]), title);
+fill("#fStyle", counts(p => (p.st || []).map(s => s.toLowerCase())), title, 60);
+fill("#fColor", counts(p => [...new Set(p.cw || [])].map(s => s.toLowerCase())), title, 40);
+(() => { const c = counts(p => [p.c]); const el = $("#fCity"); Object.keys(c).sort().forEach(v => { const o = document.createElement("option"); o.value = v; o.textContent = `${v} (${c[v]})`; el.appendChild(o); }); })();
+(() => { const c = counts(p => [(p.d || "").slice(0, 4)]); const el = $("#fYear"); Object.keys(c).sort().reverse().forEach(v => { const o = document.createElement("option"); o.value = v; o.textContent = `${v} (${c[v]})`; el.appendChild(o); }); })();
+
+function buildMoreFilters() {
+  const groups = [["f", "Features", p => p.f, 50], ["m", "Materials & finishes", p => p.m, 40], ["o", "Objects & decor", p => p.o, 80]];
+  let html = "";
+  for (const [key, name, fn, lim] of groups) {
+    const c = counts(p => [...new Set((fn(p) || []).map(s => s.toLowerCase()))]);
+    const top = Object.keys(c).sort((a, b) => c[b] - c[a]).slice(0, lim);
+    html += `<h3>${name}</h3>` + top.map(v => `<button class="chip${facetOn[key].has(v) ? " on" : ""}" data-k="${key}" data-v="${esc(v)}">${esc(v)} <small>${c[v]}</small></button>`).join("");
+  }
+  $("#more-filters").innerHTML = html + `<p class="note">Pick several to narrow down (photos must have all of them).</p>`;
+}
+$("#btnMore").onclick = () => { const m = $("#more-filters"); if (m.hidden && !m.innerHTML) buildMoreFilters(); m.hidden = !m.hidden; $("#btnMore").textContent = m.hidden ? "More filters ▾" : "More filters ▴"; };
+$("#more-filters").addEventListener("click", e => {
+  const c = e.target.closest(".chip"); if (!c) return;
+  const s = facetOn[c.dataset.k]; s.has(c.dataset.v) ? s.delete(c.dataset.v) : s.add(c.dataset.v);
+  c.classList.toggle("on"); run();
+});
+
+// ---------- collections (stored on the drive when the app is running, else in this browser)
+let DB = {collections: [{id: "fav", name: "Favorites", paths: []}], settings: {hashtags: "#homestaging #staging #interiordesign #realestate"}};
+const fav = () => DB.collections.find(c => c.id === "fav");
+const collById = id => DB.collections.find(c => c.id === id);
+let saveT;
+function saveDB() {
+  clearTimeout(saveT);
+  saveT = setTimeout(async () => {
+    if (SERVER) {
+      try { await api("/api/collections", {method: "PUT", body: JSON.stringify(DB)}); }
+      catch (e) { toast("Could not save collections on the drive: " + e.message, 5000); store.set("db", DB); }
+    } else store.set("db", DB);
+  }, 300);
+}
+function normDB(d) {
+  if (!d || !Array.isArray(d.collections)) return null;
+  if (!d.collections.find(c => c.id === "fav")) d.collections.unshift({id: "fav", name: "Favorites", paths: []});
+  d.settings = Object.assign({hashtags: DB.settings.hashtags}, d.settings || {});
+  return d;
+}
+const isFav = path => fav().paths.includes(path);
+function toggleFav(path, on) {
+  const f = fav(), has = f.paths.includes(path);
+  if (on === undefined) on = !has;
+  if (on && !has) f.paths.push(path); else if (!on && has) f.paths.splice(f.paths.indexOf(path), 1);
+  saveDB();
+  document.querySelectorAll(`.tile[data-p="${CSS.escape(path)}"] .fav`).forEach(b => b.classList.toggle("on", on));
+}
+function addTo(id, paths) { const c = collById(id); let n = 0; for (const p of paths) if (!c.paths.includes(p)) { c.paths.push(p); n++; } saveDB(); renderColl(); return n; }
+function renderColl() {
+  const rows = DB.collections.map(c => `<div class="coll" data-id="${c.id}">${c.id === "fav" ? "♥" : "▦"} <span>${esc(c.name)}</span><span class="n">${c.paths.length}</span>
+    ${c.id === "fav" ? "" : `<button class="link" data-act="ren" title="Rename">rename</button><button class="link" data-act="del" title="Delete collection">delete</button>`}</div>`).join("");
+  $("#collBody").innerHTML = `${rows}<p><button class="btn" id="newColl">+ New collection</button></p>
+    <p class="note">Collections are ${SERVER ? "saved on the drive, so they're there on any computer." : "saved in this browser only. Open Photo Finder from the drive to save them on the drive."}
+    Click one to view it, then select photos and Export.</p>
+    <h3 style="font-size:13px;margin:18px 0 4px">Hashtags added when you copy a caption</h3>
+    <input type="text" id="tagsSetting" value="${esc(DB.settings.hashtags)}">`;
+}
+$("#collBody").addEventListener("click", e => {
+  if (e.target.id === "newColl") { const n = prompt("Name for the new collection:", "Instagram ideas"); if (n) { DB.collections.push({id: "c" + Date.now(), name: n.trim(), paths: []}); saveDB(); renderColl(); } return; }
+  const row = e.target.closest(".coll"); if (!row) return;
+  const c = collById(row.dataset.id);
+  if (e.target.dataset.act === "ren") { const n = prompt("Rename collection:", c.name); if (n) { c.name = n.trim(); saveDB(); renderColl(); } return; }
+  if (e.target.dataset.act === "del") { if (confirm(`Delete the collection "${c.name}"? The photos stay in the library.`)) { DB.collections = DB.collections.filter(x => x !== c); saveDB(); renderColl(); if (scope && scope.id === c.id) setScope(null); } return; }
+  setScope({type: "coll", id: c.id}); $("#collPanel").classList.remove("open");
+});
+$("#collBody").addEventListener("change", e => { if (e.target.id === "tagsSetting") { DB.settings.hashtags = e.target.value; saveDB(); } });
+$("#btnColl").onclick = () => { renderColl(); $("#collPanel").classList.add("open"); };
+document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => $("#" + b.dataset.close).classList.remove("open"));
+
+function pickCollection(paths) {
+  const d = $("#pickDialog");
+  d.innerHTML = `<h2>Add ${paths.length} photo${paths.length > 1 ? "s" : ""} to…</h2><div style="margin:10px 0">${DB.collections.map(c => `<div class="coll" data-id="${c.id}">${c.id === "fav" ? "♥" : "▦"} ${esc(c.name)}<span class="n">${c.paths.length}</span></div>`).join("")}</div>
+    <div style="display:flex;gap:8px"><input type="text" id="pickNew" placeholder="New collection name"><button class="btn primary" id="pickCreate">Create &amp; add</button></div>
+    <p style="text-align:right"><button class="btn" id="pickCancel">Cancel</button></p>`;
+  $("#pickModal").classList.add("open");
+  d.onclick = e => {
+    if (e.target.id === "pickCancel") return $("#pickModal").classList.remove("open");
+    if (e.target.id === "pickCreate") {
+      const n = $("#pickNew").value.trim(); if (!n) return $("#pickNew").focus();
+      const c = {id: "c" + Date.now(), name: n, paths: []}; DB.collections.push(c);
+      addTo(c.id, paths); $("#pickModal").classList.remove("open"); return toast(`Added to "${n}"`);
+    }
+    const row = e.target.closest(".coll"); if (!row) return;
+    const n = addTo(row.dataset.id, paths); $("#pickModal").classList.remove("open");
+    toast(`Added ${n} to "${collById(row.dataset.id).name}"`);
+    if (row.dataset.id === "fav") paths.forEach(p => toggleFav(p, true));
+  };
+}
+
+// ---------- scope (collection / property / similar / selected)
+function setScope(s) { scope = s; if (s && s.type !== "similar") $("#sort").value = s.type === "prop" ? "old" : $("#sort").value; run(); window.scrollTo(0, 0); }
+function similarTo(p) {
+  const out = [];
+  for (const x of P) {
+    if (x === p) continue;
+    let s = 0;
+    for (const t of p._set) if (x._set.has(t)) s++;
+    if (x.r && x.r === p.r) s += 3;
+    if (x.v === p.v) s += 1;
+    if (s > 4) out.push([s, x]);
+  }
+  out.sort((a, b) => b[0] - a[0]);
+  return out.slice(0, 200).map(x => x[1]);
+}
+
+// ---------- run search
+function run() {
+  const q = $("#q").value.trim().toLowerCase().replace(/["',]/g, " ");
+  terms = q.split(/\s+/).filter(Boolean);
+  const regs = terms.map(rx), phrase = terms.join(" ");
+  const room = $("#fRoom").value, view = $("#fView").value, city = $("#fCity").value, year = $("#fYear").value;
+  const style = $("#fStyle").value, color = $("#fColor").value, ori = $("#fOrient").value;
+  let pool = P, keepOrder = false;
+  if (scope) {
+    if (scope.type === "coll") { const c = collById(scope.id); pool = c ? c.paths.map(x => byPath.get(x)).filter(Boolean) : []; }
+    else if (scope.type === "prop") pool = P.filter(p => folderOf(p) === scope.folder);
+    else if (scope.type === "similar") { pool = scope.list; keepOrder = true; }
+    else if (scope.type === "selected") pool = [...selected].map(x => byPath.get(x)).filter(Boolean);
+  }
+  const out = [];
+  for (const p of pool) {
+    if (room && p.r !== room) continue;
+    if (view && p.v !== view) continue;
+    if (city && p.c !== city) continue;
+    if (year && !(p.d || "").startsWith(year)) continue;
+    if (style && !(p.st || []).some(s => s.toLowerCase() === style)) continue;
+    if (color && !(p.cw || []).some(s => s.toLowerCase() === color)) continue;
+    if (ori && orient(p) !== ori) continue;
+    let ok = true;
+    for (const [k, set] of Object.entries(facetOn)) for (const v of set) if (!(p[k] || []).some(s => s.toLowerCase() === v)) { ok = false; break; }
+    if (!ok) continue;
+    const s = regs.length ? score(p, regs, phrase) : 1;
+    if (s) out.push([s, p]);
+  }
+  const sort = $("#sort").value;
+  const byDate = (a, b, dir) => (a.d === b.d ? (a.p < b.p ? -1 : 1) : (a.d < b.d ? -dir : dir));
+  if (sort === "new" || (sort === "best" && !regs.length && !keepOrder)) out.sort((a, b) => byDate(a[1], b[1], -1));
+  else if (sort === "old") out.sort((a, b) => byDate(a[1], b[1], 1));
+  else if (sort === "prop") out.sort((a, b) => (label(a[1]) + a[1].d).localeCompare(label(b[1]) + b[1].d) || (a[1].p < b[1].p ? -1 : 1));
+  else if (!keepOrder) out.sort((a, b) => b[0] - a[0] || byDate(a[1], b[1], -1));
+  results = out.map(x => x[1]);
+  shown = 0; $("#grid").innerHTML = ""; lastHead = null;
+  $("#count").textContent = `${results.length.toLocaleString()} of ${P.length.toLocaleString()} photos`;
+  renderPills(q, {room, view, city, year, style, color, ori});
+  $("#none").hidden = results.length > 0;
+  $("#examples").hidden = !!(q || scope);
+  more();
+}
+let lastHead = null;
+function renderPills(q, f) {
+  const pills = [];
+  if (scope) {
+    let t = "";
+    if (scope.type === "coll") { const c = collById(scope.id); t = c ? (c.id === "fav" ? "♥ Favorites" : "Collection: " + c.name) : "Collection"; }
+    if (scope.type === "prop") t = "Property: " + scope.label;
+    if (scope.type === "similar") t = "Similar to: " + scope.label;
+    if (scope.type === "selected") t = "Selected photos";
+    pills.push(`<span class="pill">${esc(t)}<button data-x="scope" aria-label="Remove">×</button></span>`);
+  }
+  const names = {room: "Room", view: "Shot", city: "City", year: "Year", style: "Style", color: "Color", ori: "Shape"};
+  for (const k in f) if (f[k]) pills.push(`<span class="pill">${names[k]}: ${esc(title(k === "ori" ? {land: "landscape", port: "portrait", sq: "square"}[f[k]] : f[k]))}<button data-x="${k}" aria-label="Remove">×</button></span>`);
+  for (const [k, set] of Object.entries(facetOn)) for (const v of set) pills.push(`<span class="pill">${esc(v)}<button data-x="facet" data-k="${k}" data-v="${esc(v)}" aria-label="Remove">×</button></span>`);
+  $("#pills").innerHTML = pills.join(" ");
+  $("#reset").hidden = !(q || pills.length);
+  $("#selRemove").hidden = !(scope && scope.type === "coll");
+}
+const filterSel = {room: "#fRoom", view: "#fView", city: "#fCity", year: "#fYear", style: "#fStyle", color: "#fColor", ori: "#fOrient"};
+$("#pills").addEventListener("click", e => {
+  const b = e.target.closest("button[data-x]"); if (!b) return;
+  if (b.dataset.x === "scope") scope = null;
+  else if (b.dataset.x === "facet") { facetOn[b.dataset.k].delete(b.dataset.v); if (!$("#more-filters").hidden) buildMoreFilters(); }
+  else $(filterSel[b.dataset.x]).value = "";
+  run();
+});
+
+function tileHTML(p, i) {
+  const sel = selected.has(p.p), f = isFav(p.p);
+  return `<div class="tile${sel ? " sel" : ""}" data-i="${i}" data-p="${esc(p.p)}" tabindex="0" role="button" aria-label="${esc(p.cap || p.r || "photo")}">
+    <img loading="lazy" src="${thumbUrl(p.th)}" alt="">
+    <button class="ov ck${sel ? " on" : ""}" title="Select (shift-click for a range)" aria-label="Select">✓</button>
+    <button class="ov fav${f ? " on" : ""}" title="Favorite" aria-label="Favorite">♥</button>
+    ${orient(p) === "port" ? '<span class="badge">vertical</span>' : ""}
+    <div class="info"><div class="room">${esc(p.r || pretty(p.v) || "photo")}</div><div class="addr">${esc(fmtDate(p.d))} · ${esc(label(p))}</div></div></div>`;
+}
+function more() {
+  let html = "";
+  const grouped = $("#sort").value === "prop";
+  for (const p of results.slice(shown, shown + PAGE)) {
+    const i = shown++;
+    if (grouped) {
+      const h = folderOf(p);
+      if (h !== lastHead) { lastHead = h; html += `<div class="prop-head">${esc(label(p))} <span>${esc(fmtDate(p.d))}</span> <button class="link" data-prop="${esc(h)}">select all</button></div>`; }
+    }
+    html += tileHTML(p, i);
+  }
+  $("#grid").insertAdjacentHTML("beforeend", html);
+  $("#more").hidden = shown >= results.length;
+}
+function updateSelUI() {
+  const n = selected.size;
+  $("#selbar").classList.toggle("show", n > 0);
+  document.body.classList.toggle("selecting", n > 0);
+  $("#selN").textContent = `${n.toLocaleString()} selected`;
+}
+function setSel(path, on) {
+  on ? selected.add(path) : selected.delete(path);
+  document.querySelectorAll(`.tile[data-p="${CSS.escape(path)}"]`).forEach(t => { t.classList.toggle("sel", on); t.querySelector(".ck").classList.toggle("on", on); });
+}
+$("#grid").addEventListener("click", e => {
+  const ph = e.target.closest("[data-prop]");
+  if (ph) { results.filter(p => folderOf(p) === ph.dataset.prop).forEach(p => setSel(p.p, true)); updateSelUI(); return; }
+  const t = e.target.closest(".tile"); if (!t) return;
+  const i = +t.dataset.i, p = results[i];
+  if (e.target.closest(".fav")) return toggleFav(p.p);
+  const ck = e.target.closest(".ck");
+  if (ck || e.shiftKey || e.metaKey || e.ctrlKey || selected.size) {
+    if (e.shiftKey && lastClick >= 0) {
+      const [a, b] = [Math.min(lastClick, i), Math.max(lastClick, i)];
+      for (let k = a; k <= b; k++) setSel(results[k].p, true);
+    } else setSel(p.p, !selected.has(p.p));
+    lastClick = i; updateSelUI(); return;
+  }
+  openBox(i);
+});
+$("#grid").addEventListener("dblclick", e => { const t = e.target.closest(".tile"); if (t && !e.target.closest(".ov")) openBox(+t.dataset.i); });
+$("#grid").addEventListener("keydown", e => { const t = e.target.closest(".tile"); if (t && e.key === "Enter") openBox(+t.dataset.i); });
+
+// ---------- lightbox
+function chips(list) {
+  const regs = terms.map(rx);
+  return (list || []).map(t => `<button class="chip${regs.length && regs.some(r => r.test(t.toLowerCase())) ? " hit" : ""}" data-t="${esc(t)}">${esc(t)}</button>`).join("");
+}
+function hashtags(p) {
+  const tags = new Set();
+  const add = s => { const t = (s || "").toLowerCase().replace(/[^a-z0-9]/g, ""); if (t && t.length < 30) tags.add("#" + t); };
+  add(p.r); (p.st || []).slice(0, 2).forEach(add); (p.f || []).slice(0, 3).forEach(add);
+  if (p.c) { add(p.c); add(p.c + "realestate"); }
+  return [...tags].join(" ") + " " + (DB.settings.hashtags || "");
+}
+function openBox(i) {
+  current = i; const p = results[i]; if (!p) return;
+  $("#bImg").src = url(p.p); $("#bImg").alt = p.cap || "";
+  const rows = [["Objects", p.o], ["Colors", p.col], ["Materials", p.m], ["Features", p.f], ["Style", p.st], ["Also", p.k]]
+    .filter(r => r[1] && r[1].length).map(([k, v]) => `<dt>${k}</dt><dd>${chips(v)}</dd>`).join("");
+  const f = isFav(p.p), s = selected.has(p.p);
+  $("#bSide").innerHTML = `<button class="close" aria-label="Close">×</button>
+    <h2>${esc(p.r || pretty(p.v) || "Photo")}</h2><div class="note">${esc(fmtDate(p.d))} · ${esc(label(p))} ${esc(p.z)}${p.w ? ` · ${p.w}×${p.h}px` : ""}</div>
+    ${p.cap ? `<p class="cap">${esc(p.cap)}</p>` : "<p class='cap note'>Not tagged.</p>"}
+    <div class="actions">
+      <button class="btn${f ? " primary" : ""}" data-a="fav">${f ? "♥ Favorited" : "♡ Favorite"}</button>
+      <button class="btn${s ? " primary" : ""}" data-a="sel">${s ? "✓ Selected" : "Select"}</button>
+      <button class="btn" data-a="add">+ Collection</button>
+      <button class="btn" data-a="export">⤓ Export…</button>
+    </div>
+    <div class="actions">
+      ${SERVER ? `<button class="btn" data-a="copyimg">Copy image</button><button class="btn" data-a="reveal">Show in ${INFO.os === "windows" ? "Explorer" : "Finder"}</button>` : ""}
+      <a class="btn" href="${url(p.p)}" download>Download original</a>
+      <button class="btn" data-a="cap">Copy caption + hashtags</button>
+    </div>
+    <div class="actions">
+      <button class="btn" data-a="prop">All photos of this property</button>
+      <button class="btn" data-a="similar">Find similar</button>
+    </div>
+    <dl>${rows}</dl><dt>File</dt><dd class="path">${esc(p.p)}</dd>
+    <div class="path" style="margin-top:14px">${i + 1} of ${results.length} · <kbd>←</kbd> <kbd>→</kbd> browse · <kbd>F</kbd> favorite · <kbd>S</kbd> select · <kbd>Esc</kbd> close</div>`;
+  $("#box").classList.add("open");
+}
+function closeBox() { $("#box").classList.remove("open"); $("#bImg").src = ""; current = -1; }
+function step(d) { if (current < 0) return; const n = current + d; if (n < 0 || n >= results.length) return; while (n >= shown) more(); openBox(n); }
+$("#bSide").addEventListener("click", async e => {
+  if (e.target.closest(".close")) return closeBox();
+  const p = results[current];
+  const a = e.target.closest("[data-a]");
+  if (a) {
+    const act = a.dataset.a;
+    if (act === "fav") { toggleFav(p.p); openBox(current); }
+    if (act === "sel") { setSel(p.p, !selected.has(p.p)); updateSelUI(); openBox(current); }
+    if (act === "add") pickCollection([p.p]);
+    if (act === "export") openExport([p.p]);
+    if (act === "cap") { await copyText(`${p.cap || ""}\n\n${hashtags(p)}`.trim()); toast("Caption and hashtags copied"); }
+    if (act === "reveal") { try { await api("/api/reveal", {method: "POST", body: JSON.stringify({path: p.p})}); } catch (err) { toast(err.message); } }
+    if (act === "copyimg") copyImage(p);
+    if (act === "prop") { closeBox(); setScope({type: "prop", folder: folderOf(p), label: `${label(p)} (${fmtDate(p.d)})`}); }
+    if (act === "similar") { closeBox(); setScope({type: "similar", list: similarTo(p), label: `${p.r || "photo"} at ${p.a}`}); }
+    return;
+  }
+  const c = e.target.closest(".chip");
+  if (c) { $("#q").value = c.dataset.t; closeBox(); run(); window.scrollTo(0, 0); }
+});
+$(".prev").onclick = () => step(-1); $(".next").onclick = () => step(1);
+$("#box").addEventListener("click", e => { if (e.target.id === "box" || e.target.classList.contains("stage")) closeBox(); });
+document.addEventListener("keydown", e => {
+  if (e.target.matches("input,textarea,select")) return;
+  if (e.key === "Escape") { if ($(".modal.open")) return $(".modal.open").classList.remove("open"); if ($(".panel.open")) return $(".panel.open").classList.remove("open"); if (current >= 0) return closeBox(); if (selected.size) { clearSel(); } return; }
+  if (current < 0) return;
+  if (e.key === "ArrowRight") step(1); else if (e.key === "ArrowLeft") step(-1);
+  else if (e.key === "f" || e.key === "F") { toggleFav(results[current].p); openBox(current); }
+  else if (e.key === "s" || e.key === "S") { const p = results[current]; setSel(p.p, !selected.has(p.p)); updateSelUI(); openBox(current); }
+});
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); }
+  catch (e) { const ta = document.createElement("textarea"); ta.value = t; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); }
+}
+
+// ---------- image processing (needs the app: browsers block editing photos opened as plain files)
+const PRESETS = [
+  {id: "orig", name: "Original file", desc: "Full quality, exactly as delivered (best for print & MLS)", w: 0, h: 0},
+  {id: "web", name: "Web / email", desc: "2048px on the long side, small file, no hidden metadata", w: 2048, h: 0, suffix: "web"},
+  {id: "sq", name: "Instagram square", desc: "1080 × 1080", w: 1080, h: 1080, suffix: "square"},
+  {id: "ig45", name: "Instagram / Facebook portrait", desc: "1080 × 1350 (4:5), takes the most room in the feed", w: 1080, h: 1350, suffix: "4x5"},
+  {id: "story", name: "Story / Reel / TikTok", desc: "1080 × 1920 (9:16)", w: 1080, h: 1920, suffix: "story"},
+  {id: "fb", name: "Facebook / LinkedIn post", desc: "1200 × 630 landscape", w: 1200, h: 630, suffix: "landscape"},
+  {id: "pin", name: "Pinterest", desc: "1000 × 1500 (2:3)", w: 1000, h: 1500, suffix: "pin"}
+];
+const focus = new Map(); // path -> {x, y} in 0..1, where to center crops
+function loadImage(src) {
+  return new Promise((res, rej) => { const im = new Image(); im.decoding = "async"; im.onload = () => res(im); im.onerror = () => rej(new Error("could not load " + src)); im.src = src; });
+}
+function cropRect(iw, ih, ar, f) {
+  let cw = iw, ch = ih;
+  if (iw / ih > ar) cw = Math.round(ih * ar); else ch = Math.round(iw / ar);
+  const x = Math.min(Math.max(Math.round(f.x * iw - cw / 2), 0), iw - cw);
+  const y = Math.min(Math.max(Math.round(f.y * ih - ch / 2), 0), ih - ch);
+  return {x, y, w: cw, h: ch};
+}
+function render(im, preset, f, mark) {
+  let sx = 0, sy = 0, sw = im.naturalWidth, sh = im.naturalHeight, W, H;
+  if (preset.h) { const r = cropRect(sw, sh, preset.w / preset.h, f); sx = r.x; sy = r.y; sw = r.w; sh = r.h; W = preset.w; H = preset.h; }
+  else { const k = Math.min(1, preset.w / Math.max(sw, sh)); W = Math.round(sw * k); H = Math.round(sh * k); }
+  // step down by halves for a sharp, smooth resize
+  let src = im, cw = sw, ch = sh, cx = sx, cy = sy;
+  while (cw / 2 >= W && ch / 2 >= H) {
+    const c = document.createElement("canvas"); c.width = Math.round(cw / 2); c.height = Math.round(ch / 2);
+    const g = c.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(src, cx, cy, cw, ch, 0, 0, c.width, c.height);
+    src = c; cx = 0; cy = 0; cw = c.width; ch = c.height;
+  }
+  const out = document.createElement("canvas"); out.width = W; out.height = H;
+  const g = out.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(src, cx, cy, cw, ch, 0, 0, W, H);
+  if (mark && mark.text) {
+    const size = Math.max(14, Math.round(Math.min(W, H) * 0.035));
+    g.font = `600 ${size}px system-ui, -apple-system, "Segoe UI", sans-serif`;
+    g.textBaseline = "bottom";
+    const tw = g.measureText(mark.text).width, pad = Math.round(size * 0.9);
+    const x = mark.pos === "bl" ? pad : mark.pos === "bc" ? (W - tw) / 2 : W - tw - pad;
+    g.shadowColor = "rgba(0,0,0,.6)"; g.shadowBlur = size / 3; g.fillStyle = "rgba(255,255,255,.88)";
+    g.fillText(mark.text, x, H - pad);
+  }
+  return out;
+}
+const toBlob = (c, type, q) => new Promise(r => c.toBlob(r, type || "image/jpeg", q || 0.9));
+function copyImage(p) {
+  if (!window.ClipboardItem) return toast("This browser can't copy images. Use Chrome, Edge or Safari.");
+  const blob = loadImage(url(p.p)).then(im => toBlob(render(im, {w: 2048, h: 0}, {x: .5, y: .5}), "image/png"));
+  navigator.clipboard.write([new ClipboardItem({"image/png": blob})])
+    .then(() => toast("Image copied. Paste it into a message, Canva, or a post."))
+    .catch(err => toast("Could not copy image: " + err.message));
+}
+
+// ---------- export dialog
+let exportPaths = [];
+function defaultFolder() {
+  if (scope && scope.type === "coll") { const c = collById(scope.id); if (c) return c.name; }
+  if (scope && scope.type === "prop") return scope.label.replace(/[^\w\s,-]/g, "").trim();
+  const d = new Date(); return `Export ${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+function openExport(paths) {
+  exportPaths = paths.filter(x => byPath.has(x));
+  if (!exportPaths.length) return;
+  const opts = store.get("export", {presets: ["orig"], names: "nice", mark: "", pos: "br"});
+  const many = exportPaths.length;
+  const d = $("#exportDialog");
+  d.innerHTML = `<button class="close" data-x="1" aria-label="Close">×</button>
+    <h2>Export ${many} photo${many > 1 ? "s" : ""}</h2>
+    <div class="sub">${SERVER ? `Saved into <b>${esc(INFO.exportDir)}</b> in a folder you name below.` : `<span class="warn">Opened as a file, so only the original files can be downloaded. Double-click <b>Photo Finder</b> on the drive for resized and social-media versions.</span>`}</div>
+    <div class="cols"><div>
+      <fieldset><legend>Sizes (pick any)</legend>
+        ${PRESETS.map(pr => `<label class="opt"><input type="checkbox" name="preset" value="${pr.id}" ${opts.presets.includes(pr.id) ? "checked" : ""} ${!SERVER && pr.id !== "orig" ? "disabled" : ""}><span>${pr.name}<small>${pr.desc}</small></span></label>`).join("")}
+      </fieldset>
+      <fieldset><legend>File names</legend>
+        <label class="opt"><input type="radio" name="names" value="nice" ${opts.names === "nice" ? "checked" : ""}><span>Room &amp; style, no address<small>e.g. living-room-modern-farmhouse-01.jpg (good for socials &amp; clients)</small></span></label>
+        <label class="opt"><input type="radio" name="names" value="orig" ${opts.names === "orig" ? "checked" : ""}><span>Library name with address<small>e.g. 004-123 Main Street-Plano-TX.jpg</small></span></label>
+      </fieldset>
+      <fieldset ${SERVER ? "" : "disabled"}><legend>Watermark on resized copies</legend>
+        <input type="text" id="exMark" placeholder="Optional, e.g. Staged by Your Company" value="${esc(opts.mark)}">
+        <select id="exPos" style="margin-top:6px"><option value="br">Bottom right</option><option value="bl">Bottom left</option><option value="bc">Bottom center</option></select>
+      </fieldset>
+      <fieldset><legend>Folder name</legend><input type="text" id="exFolder" value="${esc(defaultFolder())}"></fieldset>
+    </div><div>
+      <div id="cropArea"></div>
+    </div></div>
+    <div class="progress" hidden id="exProg"><div></div></div>
+    <div id="exMsg" class="note"></div>
+    <p style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button class="btn" id="exOpen" hidden>Open folder</button><button class="btn" data-x="1">Close</button><button class="btn primary" id="exGo">Export</button></p>`;
+  $("#exPos").value = opts.pos;
+  $("#exportModal").classList.add("open");
+  d.onclick = e => { if (e.target.dataset.x) $("#exportModal").classList.remove("open"); };
+  d.onchange = () => drawCrops();
+  $("#exGo").onclick = doExport;
+  $("#exOpen").onclick = () => api("/api/open-folder", {method: "POST", body: JSON.stringify({folder: $("#exFolder").value})}).catch(err => toast(err.message));
+  drawCrops();
+}
+function chosen() { return [...document.querySelectorAll('input[name=preset]:checked')].map(i => PRESETS.find(p => p.id === i.value)); }
+function drawCrops() {
+  const area = $("#cropArea");
+  const crops = chosen().filter(p => p.h);
+  if (!crops.length) { area.innerHTML = `<p class="note">Pick a social-media size to adjust how each photo is cropped.</p>`; return; }
+  const cur = area.dataset.ar && crops.find(c => c.id === area.dataset.ar) ? area.dataset.ar : crops[0].id;
+  area.dataset.ar = cur;
+  const pr = PRESETS.find(p => p.id === cur), ar = pr.w / pr.h;
+  const list = exportPaths.slice(0, 60);
+  area.innerHTML = `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px"><b style="font-size:14px">Crop preview</b>
+      <select id="arPick">${crops.map(c => `<option value="${c.id}" ${c.id === cur ? "selected" : ""}>${c.name}</option>`).join("")}</select>
+      <span class="note">Drag inside a photo to move the crop. Applies to every crop size.</span></div>
+    <div class="crops">${list.map((x, k) => `<div class="crop" data-k="${k}"><img src="${thumbUrl(byPath.get(x).th)}" alt=""><div class="win"></div></div>`).join("")}</div>
+    ${exportPaths.length > 60 ? `<p class="note">Showing the first 60. The rest are centered.</p>` : ""}`;
+  $("#arPick").onchange = e => { area.dataset.ar = e.target.value; drawCrops(); };
+  area.querySelectorAll(".crop").forEach(box => {
+    const path = list[+box.dataset.k], img = box.querySelector("img"), win = box.querySelector(".win");
+    const place = () => {
+      const iw = img.naturalWidth || 3, ih = img.naturalHeight || 2;
+      const r = cropRect(iw, ih, ar, focus.get(path) || {x: .5, y: .5});
+      const k = box.clientWidth / iw;
+      Object.assign(win.style, {left: r.x * k + "px", top: r.y * k + "px", width: r.w * k + "px", height: r.h * k + "px"});
+    };
+    img.complete ? place() : img.addEventListener("load", place);
+    const move = e => {
+      const b = box.getBoundingClientRect();
+      focus.set(path, {x: Math.min(1, Math.max(0, (e.clientX - b.left) / b.width)), y: Math.min(1, Math.max(0, (e.clientY - b.top) / b.height))});
+      place();
+    };
+    box.addEventListener("pointerdown", e => { box.setPointerCapture(e.pointerId); move(e); box.onpointermove = move; });
+    box.addEventListener("pointerup", () => box.onpointermove = null);
+  });
+}
+function niceNames(paths) {
+  const used = {}, out = {};
+  for (const x of paths) {
+    const p = byPath.get(x);
+    const base = slug([p.r || pretty(p.v) || "photo", (p.st || [])[0]].filter(Boolean).join(" ")) || "photo";
+    used[base] = (used[base] || 0) + 1;
+    out[x] = `${base}-${String(used[base]).padStart(2, "0")}`;
+  }
+  return out;
+}
+async function doExport() {
+  const presets = chosen();
+  if (!presets.length) return toast("Pick at least one size");
+  const names = document.querySelector('input[name=names]:checked').value;
+  const mark = {text: $("#exMark").value.trim(), pos: $("#exPos").value};
+  const folder = $("#exFolder").value.trim() || defaultFolder();
+  store.set("export", {presets: presets.map(p => p.id), names, mark: mark.text, pos: mark.pos});
+  const nice = niceNames(exportPaths);
+  const baseName = x => names === "nice" ? nice[x] : x.split("/").pop().replace(/\.[^.]+$/, "");
+  const ext = x => (x.match(/\.[^.]+$/) || [".jpg"])[0].toLowerCase();
+  const go = $("#exGo"); go.disabled = true;
+  const prog = $("#exProg"), bar = prog.firstElementChild, msg = $("#exMsg");
+  prog.hidden = false; bar.style.width = "0";
+  const total = exportPaths.length * presets.length; let done = 0, failed = 0;
+  const tick = () => { done++; bar.style.width = (100 * done / total) + "%"; msg.textContent = `${done} of ${total} files…`; };
+
+  if (!SERVER) {
+    for (const x of exportPaths) {
+      const a = document.createElement("a"); a.href = url(x); a.download = baseName(x) + ext(x); document.body.appendChild(a); a.click(); a.remove();
+      tick(); await new Promise(r => setTimeout(r, 350));
+    }
+    msg.innerHTML = `<span class="okc">Sent ${done} downloads to your browser's Downloads folder.</span> If the browser asks, allow multiple downloads.`;
+    go.disabled = false; return;
+  }
+  const many = presets.length > 1;
+  if (presets.some(p => p.id === "orig")) {
+    const sub = many ? folder + "/Original" : folder;
+    for (let i = 0; i < exportPaths.length; i += 25) {
+      const items = exportPaths.slice(i, i + 25).map(x => ({path: x, name: baseName(x) + ext(x)}));
+      try { const r = await api("/api/copy", {method: "POST", body: JSON.stringify({folder: sub, items})}); failed += (r.errors || []).length; }
+      catch (e) { failed += items.length; }
+      items.forEach(tick);
+    }
+  }
+  const resized = presets.filter(p => p.id !== "orig");
+  for (const x of exportPaths) {
+    if (!resized.length) break;
+    let im;
+    try { im = await loadImage(url(x)); } catch (e) { failed += resized.length; resized.forEach(tick); continue; }
+    for (const pr of resized) {
+      try {
+        const blob = await toBlob(render(im, pr, focus.get(x) || {x: .5, y: .5}, mark), "image/jpeg", 0.9);
+        const sub = many ? `${folder}/${pr.name.replace(/[^\w ]+/g, " ").replace(/\s+/g, " ").trim()}` : folder;
+        await fetch(`/api/save?folder=${encodeURIComponent(sub)}&name=${encodeURIComponent(`${baseName(x)}-${pr.suffix}.jpg`)}`, {method: "POST", headers: {"X-Photo-Finder": "1"}, body: blob})
+          .then(r => { if (!r.ok) throw new Error(r.statusText); });
+      } catch (e) { failed++; }
+      tick();
+    }
+  }
+  msg.innerHTML = failed ? `<span class="warn">Done with ${failed} problem${failed > 1 ? "s" : ""}. ${total - failed} files saved.</span>` : `<span class="okc">Saved ${total} files to ${esc(INFO.exportDir)}/${esc(folder)}</span>`;
+  $("#exOpen").hidden = false; go.disabled = false;
+}
+
+// ---------- selection bar
+function clearSel() { [...selected].forEach(x => setSel(x, false)); selected.clear(); updateSelUI(); if (scope && scope.type === "selected") setScope(null); }
+$("#selClear").onclick = clearSel;
+$("#selAll").onclick = () => { results.forEach(p => selected.add(p.p)); document.querySelectorAll(".tile").forEach(t => { t.classList.add("sel"); t.querySelector(".ck").classList.add("on"); }); updateSelUI(); };
+$("#selFav").onclick = () => { selected.forEach(x => toggleFav(x, true)); toast(`${selected.size} added to Favorites`); };
+$("#selAdd").onclick = () => pickCollection([...selected]);
+$("#selExport").onclick = () => openExport([...selected]);
+$("#selView").onclick = () => setScope({type: "selected"});
+$("#selRemove").onclick = () => {
+  const c = scope && scope.type === "coll" && collById(scope.id); if (!c) return;
+  c.paths = c.paths.filter(x => !selected.has(x)); saveDB(); toast(`Removed from "${c.name}"`); clearSel(); run();
+};
+
+// ---------- help
+$("#btnHelp").onclick = () => {
+  $("#helpDialog").innerHTML = `<button class="close" data-x="1" aria-label="Close">×</button><h2>How to use Photo Finder</h2>
+  <ul style="padding-left:18px">
+    <li><b>Search</b> for anything you can see: "red pillows", "wall clock", "navy island", "pool twilight", a street or city. Every word must match.</li>
+    <li><b>Filters</b> narrow by room, shot type, style, color, shape (vertical photos work best for Stories), city and year. <b>More filters</b> has features, finishes and decor.</li>
+    <li><b>Select</b> photos with the ✓ on each tile (shift-click selects a range). While selecting, a click selects instead of opening. Double-click opens.</li>
+    <li><b>♥ Favorite</b> or add photos to a <b>collection</b> ("Instagram – kitchens", "Client examples – modern") to come back to them.</li>
+    <li><b>Export</b> copies selected photos out: the original file, a web/email size, and ready-to-post sizes for Instagram, Stories/Reels, Facebook and Pinterest. Drag in the crop preview to choose what stays in the frame. Names can leave out the address.</li>
+    <li>In a photo: <b>Copy caption + hashtags</b> for a post, <b>Copy image</b> to paste straight into a message or Canva, <b>Find similar</b>, and <b>All photos of this property</b>.</li>
+  </ul>
+  <p class="note">${SERVER ? `Exports go to ${esc(INFO.exportDir)}. Collections are saved on the drive.` : `You opened the page as a file. For exports in social sizes, copying images and collections saved on the drive, double-click <b>Photo Finder</b> on the drive.`}</p>
+  <h3 style="margin:16px 0 4px;font-size:15px">Closing Photo Finder</h3>
+  <p class="note" style="margin-top:0">Just close this browser tab. Photo Finder shuts itself off a moment later. Nothing else needs closing.</p>
+  ${SERVER ? `<h3 style="margin:16px 0 4px;font-size:15px">Updates</h3>
+  <p class="note" style="margin-top:0">Version ${esc(INFO.version || "")}. <span id="updHelp"></span></p>
+  <p><button class="btn" id="btnCheckUpd">Check for updates</button></p>` : ""}`;
+  $("#helpModal").classList.add("open");
+  $("#helpDialog").onclick = e => { if (e.target.dataset.x) $("#helpModal").classList.remove("open"); };
+  const cu = $("#btnCheckUpd");
+  if (cu) cu.onclick = async () => {
+    cu.disabled = true; $("#updHelp").textContent = "Checking…";
+    const s = await checkUpdate(true);
+    $("#updHelp").textContent = !s ? "Couldn't check right now (is the computer online?)." : s.available ? `Version ${s.latest} is available. Use the blue bar at the top to install it.` : s.error ? `Couldn't check: ${s.error}` : "You have the latest version.";
+    cu.disabled = false;
+  };
+};
+
+// ---------- app lifecycle: keep-alive, close, updates (only when opened through the Photo Finder app)
+const CLIENT = Math.random().toString(36).slice(2);
+let down = false;
+async function ping() {
+  if (!SERVER || down) return;
+  try {
+    const r = await fetch("/api/ping?id=" + CLIENT, {method: "POST", headers: {"X-Photo-Finder": "1"}});
+    if (!r.ok) throw 0;
+  } catch (e) {
+    if (updating) return;
+    down = true; $("#downBanner").hidden = false;
+  }
+}
+function startLifecycle() {
+  $("#btnQuit").hidden = false;
+  ping(); setInterval(ping, 20000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) ping(); });
+  window.addEventListener("focus", ping);
+  window.addEventListener("pagehide", () => { try { navigator.sendBeacon("/api/bye?id=" + CLIENT); } catch (e) {} });
+  $("#btnQuit").onclick = async () => {
+    if (!confirm("Close Photo Finder? You can open it again any time from the drive.")) return;
+    try { await api("/api/quit", {method: "POST"}); } catch (e) {}
+    down = true;
+    document.body.innerHTML = `<div style="max-width:520px;margin:15vh auto;text-align:center;padding:0 16px"><img src="assets/logo.png" alt="Home Star Staging" style="max-width:280px;width:100%"><h2 style="color:var(--accent-dark)">Photo Finder is closed</h2><p class="note">You can close this tab. To open it again, double-click <b>Photo Finder</b> on the drive.</p></div>`;
+  };
+  setTimeout(() => checkUpdate(false), 1500);
+}
+let updating = false;
+async function checkUpdate(force) {
+  try {
+    const s = await (await fetch("/api/update/status" + (force ? "?force=1" : ""), {cache: "no-store"})).json();
+    showUpdate(s); return s;
+  } catch (e) { return null; }
+}
+function showUpdate(s) {
+  const b = $("#updBanner");
+  if (!s || !s.available) { b.hidden = true; return; }
+  b.innerHTML = `<b>New version ${esc(s.latest)} is ready.</b> <span>${esc(s.notes || "")}</span><span class="spacer"></span><button class="btn primary" id="btnUpd">Update now</button><button class="link" id="btnUpdLater">Later</button>`;
+  b.hidden = false;
+  $("#btnUpdLater").onclick = () => { b.hidden = true; };
+  $("#btnUpd").onclick = async () => {
+    updating = true;
+    b.innerHTML = `<b>Updating…</b> <span>Keep this tab open. It takes under a minute. Your photos and collections aren't touched.</span>`;
+    try {
+      await api("/api/update/apply", {method: "POST"});
+    } catch (e) {
+      updating = false;
+      b.innerHTML = `<b>The update didn't finish:</b> <span>${esc(e.message)}</span>. <span>Nothing was changed. Try again later.</span>`;
+      return;
+    }
+    b.innerHTML = `<b>Updated.</b> <span>Restarting Photo Finder…</span>`;
+    const deadline = Date.now() + 60000;
+    const wait = async () => {
+      try {
+        const i = await (await fetch("/api/info", {cache: "no-store"})).json();
+        if (i.program === s.latest || (i.version === s.latest && i.program === "dev")) return location.reload();
+      } catch (e) {}
+      if (Date.now() < deadline) setTimeout(wait, 1000);
+      else b.innerHTML = `<b>Updated.</b> <span>Close this tab and double-click Photo Finder on the drive to finish.</span>`;
+    };
+    setTimeout(wait, 1500);
+  };
+}
+document.querySelectorAll(".modal").forEach(m => m.addEventListener("click", e => { if (e.target === m) m.classList.remove("open"); }));
+
+// ---------- wiring
+let timer; $("#q").addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(run, 150); });
+Object.values(filterSel).forEach(s => $(s).addEventListener("change", run));
+$("#sort").addEventListener("change", run);
+$("#more").onclick = more;
+$("#reset").onclick = () => { $("#q").value = ""; Object.values(filterSel).forEach(s => $(s).value = ""); Object.values(facetOn).forEach(s => s.clear()); scope = null; if (!$("#more-filters").hidden) buildMoreFilters(); run(); };
+document.querySelectorAll(".ex").forEach(x => x.onclick = () => { $("#q").value = x.textContent; run(); });
+const sizeEl = $("#size"); sizeEl.value = store.get("tile", 230);
+const applySize = () => document.documentElement.style.setProperty("--tile", sizeEl.value + "px");
+sizeEl.oninput = () => { applySize(); store.set("tile", +sizeEl.value); }; applySize();
+new IntersectionObserver(es => { if (es[0].isIntersecting && shown < results.length) more(); }, {rootMargin: "1000px"}).observe($("#more"));
+
+(async () => {
+  if (location.protocol.startsWith("http")) {
+    try { INFO = await (await fetch("/api/info")).json(); SERVER = !!INFO.server; } catch (e) {}
+  }
+  if (SERVER) { try { const d = normDB(await (await fetch("/api/collections", {cache: "no-store"})).json()); if (d) DB = d; } catch (e) {} }
+  else { const d = normDB(store.get("db", null)); if (d) DB = d; }
+  if (!P.length) $("#none").textContent = "No photo data found. This page needs to stay in the HSS/App folder on the drive.";
+  run();
+  if (SERVER) startLifecycle();
+})();
+})();
+</script>
+</body>
+</html>
