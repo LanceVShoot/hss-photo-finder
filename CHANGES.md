@@ -1,5 +1,10 @@
 # Changes
 
+## 1.1.3 (2026-12-03)
+- Photo Finder remembers how you like it: sort order (e.g. Group by property), photo size, export
+  options and whether "More filters" is open are saved on the drive (`HSS/App/prefs.json`) and come
+  back next time. Searches and filters always start fresh.
+
 ## 1.1.2 (2026-12-03)
 - The app's version number is shown at the bottom of the page.
 

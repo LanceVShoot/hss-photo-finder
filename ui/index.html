@@ -286,12 +286,47 @@ function buildMoreFilters() {
   }
   $("#more-filters").innerHTML = html + `<p class="note">Pick several to narrow down (photos must have all of them).</p>`;
 }
-$("#btnMore").onclick = () => { const m = $("#more-filters"); if (m.hidden && !m.innerHTML) buildMoreFilters(); m.hidden = !m.hidden; $("#btnMore").textContent = m.hidden ? "More filters ▾" : "More filters ▴"; };
+$("#btnMore").onclick = () => { const m = $("#more-filters"); if (m.hidden && !m.innerHTML) buildMoreFilters(); m.hidden = !m.hidden; $("#btnMore").textContent = m.hidden ? "More filters ▾" : "More filters ▴"; if (prefsReady) setPref("moreOpen", !m.hidden); };
 $("#more-filters").addEventListener("click", e => {
   const c = e.target.closest(".chip"); if (!c) return;
   const s = facetOn[c.dataset.k]; s.has(c.dataset.v) ? s.delete(c.dataset.v) : s.add(c.dataset.v);
   c.classList.toggle("on"); run();
 });
+
+// ---------- preferences: how the page looks, remembered between visits (on the drive when the app
+// is running: HSS/App/prefs.json; else in this browser). Only choices the person makes are saved;
+// searches and filters are never saved, so the next visit always starts with every photo showing.
+const PREF_DEFAULTS = {sort: "best", tile: 230, moreOpen: false, export: {presets: ["orig"], names: "nice", mark: "", pos: "br"}};
+let PREFS = {}, prefT, prefsReady = false;
+const pref = k => (k in PREFS ? PREFS[k] : PREF_DEFAULTS[k]);
+function setPref(k, v) {
+  PREFS[k] = v;
+  clearTimeout(prefT);
+  prefT = setTimeout(() => {
+    if (!SERVER) return store.set("prefs", PREFS);
+    api("/api/prefs", {method: "PUT", body: JSON.stringify(PREFS)}).catch(e => toast("Could not save your settings on the drive: " + e.message, 5000));
+  }, 400);
+}
+async function loadPrefs() {
+  let p = null;
+  if (SERVER) { try { p = await (await fetch("/api/prefs", {cache: "no-store"})).json(); } catch (e) {} }
+  else p = store.get("prefs", null);
+  PREFS = p && typeof p === "object" && !Array.isArray(p) ? p : {};
+  // 1.1.2 and earlier kept photo size and export options in the browser: carry them over once
+  let moved = false;
+  for (const k of ["tile", "export"]) {
+    const old = store.get(k, null);
+    if (!(k in PREFS) && old != null) { PREFS[k] = old; moved = true; }
+  }
+  if (moved) setPref("tile", pref("tile"));
+}
+function applyPrefs() {
+  const sort = pref("sort");
+  if ([...$("#sort").options].some(o => o.value === sort)) $("#sort").value = sort;
+  const t = Math.min(420, Math.max(140, +pref("tile") || 230));
+  $("#size").value = t; applySize();
+  if (pref("moreOpen") && $("#more-filters").hidden) $("#btnMore").click();
+}
 
 // ---------- collections (stored on the drive when the app is running, else in this browser)
 let DB = {collections: [{id: "fav", name: "Favorites", paths: []}], settings: {hashtags: "#homestaging #staging #interiordesign #realestate"}};
@@ -643,7 +678,7 @@ function defaultFolder() {
 function openExport(paths) {
   exportPaths = paths.filter(x => byPath.has(x));
   if (!exportPaths.length) return;
-  const opts = store.get("export", {presets: ["orig"], names: "nice", mark: "", pos: "br"});
+  const opts = Object.assign({}, PREF_DEFAULTS.export, pref("export"));
   const many = exportPaths.length;
   const d = $("#exportDialog");
   d.innerHTML = `<button class="close" data-x="1" aria-label="Close">×</button>
@@ -725,7 +760,7 @@ async function doExport() {
   const names = document.querySelector('input[name=names]:checked').value;
   const mark = {text: $("#exMark").value.trim(), pos: $("#exPos").value};
   const folder = $("#exFolder").value.trim() || defaultFolder();
-  store.set("export", {presets: presets.map(p => p.id), names, mark: mark.text, pos: mark.pos});
+  setPref("export", {presets: presets.map(p => p.id), names, mark: mark.text, pos: mark.pos});
   const nice = niceNames(exportPaths);
   const baseName = x => names === "nice" ? nice[x] : x.split("/").pop().replace(/\.[^.]+$/, "");
   const ext = x => (x.match(/\.[^.]+$/) || [".jpg"])[0].toLowerCase();
@@ -1102,13 +1137,13 @@ function afterReloadNotes() {
 // ---------- wiring
 let timer; $("#q").addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(run, 150); });
 Object.values(filterSel).forEach(s => $(s).addEventListener("change", run));
-$("#sort").addEventListener("change", run);
+$("#sort").addEventListener("change", () => { setPref("sort", $("#sort").value); run(); });
 $("#more").onclick = more;
 $("#reset").onclick = () => { $("#q").value = ""; Object.values(filterSel).forEach(s => $(s).value = ""); Object.values(facetOn).forEach(s => s.clear()); scope = null; if (!$("#more-filters").hidden) buildMoreFilters(); run(); };
 document.querySelectorAll(".ex").forEach(x => x.onclick = () => { $("#q").value = x.textContent; run(); });
-const sizeEl = $("#size"); sizeEl.value = store.get("tile", 230);
+const sizeEl = $("#size");
 const applySize = () => document.documentElement.style.setProperty("--tile", sizeEl.value + "px");
-sizeEl.oninput = () => { applySize(); store.set("tile", +sizeEl.value); }; applySize();
+sizeEl.oninput = () => { applySize(); setPref("tile", +sizeEl.value); }; applySize();
 new IntersectionObserver(es => { if (es[0].isIntersecting && shown < results.length) more(); }, {rootMargin: "1000px"}).observe($("#more"));
 
 (async () => {
@@ -1117,6 +1152,7 @@ new IntersectionObserver(es => { if (es[0].isIntersecting && shown < results.len
   }
   if (SERVER) { try { const d = normDB(await (await fetch("/api/collections", {cache: "no-store"})).json()); if (d) DB = d; } catch (e) {} }
   else { const d = normDB(store.get("db", null)); if (d) DB = d; }
+  await loadPrefs(); applyPrefs(); prefsReady = true;
   if (!P.length) $("#none").textContent = "No photo data found. This page needs to stay in the HSS/App folder on the drive.";
   run();
   if (INFO.version) { $("#appVer").textContent = `Photo Finder ${INFO.version} · Home Star Staging`; $("#appVer").hidden = false; }

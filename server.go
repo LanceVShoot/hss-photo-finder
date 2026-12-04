@@ -9,6 +9,8 @@ package main
 //	POST /api/quit                  stop now
 //	GET  /api/collections           collections JSON stored on the drive
 //	PUT  /api/collections           replace it
+//	GET  /api/prefs                 page preferences stored on the drive (App/prefs.json)
+//	PUT  /api/prefs                 replace them
 //	POST /api/save?folder=&name=    body = image bytes -> <Downloads>/Photo Finder/<folder>/<name>
 //	POST /api/copy                  {"folder":..,"items":[{"path":..,"name":..}]} copy originals
 //	POST /api/reveal                {"path":..} show a photo in Finder/Explorer
@@ -63,6 +65,7 @@ func runServer(wantPort int, openTab bool) {
 		go func() { time.Sleep(300 * time.Millisecond); stopServer <- "closed from the page" }()
 	})
 	mux.HandleFunc("/api/collections", handleCollections)
+	mux.HandleFunc("/api/prefs", handlePrefs)
 	mux.HandleFunc("/api/save", handleSave)
 	mux.HandleFunc("/api/copy", handleCopy)
 	mux.HandleFunc("/api/reveal", handleReveal)
@@ -315,31 +318,43 @@ func guard(next http.Handler) http.Handler {
 // ---------- collections, exports, reveal
 
 func collectionsPath() string { return filepath.Join(appDir, "collections.json") }
+func prefsPath() string       { return filepath.Join(appDir, "prefs.json") }
 
 func handleCollections(w http.ResponseWriter, r *http.Request) {
+	serveJSONFile(w, r, collectionsPath(), 20<<20)
+}
+
+// handlePrefs stores how the page looks (sort, photo size, export options, filter panel) on the
+// drive, so it opens the same way next time on any computer. Searches and filters are not saved.
+func handlePrefs(w http.ResponseWriter, r *http.Request) {
+	serveJSONFile(w, r, prefsPath(), 64<<10)
+}
+
+// serveJSONFile reads (GET) or atomically replaces (PUT) a small JSON file in App/.
+func serveJSONFile(w http.ResponseWriter, r *http.Request, path string, limit int64) {
 	collMu.Lock()
 	defer collMu.Unlock()
 	switch r.Method {
 	case http.MethodGet:
-		b, err := os.ReadFile(collectionsPath())
-		if err != nil {
+		b, err := os.ReadFile(path)
+		if err != nil || !json.Valid(b) {
 			b = []byte("{}")
 		}
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Cache-Control", "no-store")
 		_, _ = w.Write(b)
 	case http.MethodPut:
-		b, err := io.ReadAll(io.LimitReader(r.Body, 20<<20))
-		if err != nil || !json.Valid(b) {
+		b, err := io.ReadAll(io.LimitReader(r.Body, limit+1))
+		if err != nil || int64(len(b)) > limit || !json.Valid(b) {
 			fail(w, http.StatusBadRequest, "invalid JSON")
 			return
 		}
-		tmp := collectionsPath() + ".tmp"
+		tmp := path + ".tmp"
 		if err := os.WriteFile(tmp, b, 0o644); err != nil {
 			fail(w, http.StatusInternalServerError, "could not save on the drive: "+err.Error())
 			return
 		}
-		if err := os.Rename(tmp, collectionsPath()); err != nil {
+		if err := os.Rename(tmp, path); err != nil {
 			fail(w, http.StatusInternalServerError, err.Error())
 			return
 		}
