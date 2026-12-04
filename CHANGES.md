@@ -1,5 +1,8 @@
 # Changes
 
+## 1.1.2 (2026-12-03)
+- The app's version number is shown at the bottom of the page.
+
 ## 1.1.1 (2026-12-03)
 - Mac: the app is now properly signed, so macOS remembers "Allow" for the drive instead of asking
   every time it opens (it asks once more after each update).

@@ -162,6 +162,7 @@ kbd{border:1px solid var(--line);border-radius:4px;padding:0 4px;font-size:11.5p
     <span id="examples">Try: <span class="ex">red pillows</span> · <span class="ex">wall clock</span> · <span class="ex">navy</span> · <span class="ex">pool twilight</span> · <span class="ex">stone fireplace</span> · <span class="ex">nursery</span></span></div>
 </header>
 <main><div id="grid"></div><button class="btn" id="more" hidden>Show more</button><div id="none" class="empty" hidden>No photos match. Try a simpler word, like "clock" instead of "antique wall clock", or clear a filter.</div></main>
+<footer id="appVer" class="note" style="text-align:center;padding:24px 16px;margin:0" hidden></footer>
 
 <div id="selbar" role="toolbar" aria-label="Selected photos">
   <b id="selN"></b>
@@ -1118,6 +1119,7 @@ new IntersectionObserver(es => { if (es[0].isIntersecting && shown < results.len
   else { const d = normDB(store.get("db", null)); if (d) DB = d; }
   if (!P.length) $("#none").textContent = "No photo data found. This page needs to stay in the HSS/App folder on the drive.";
   run();
+  if (INFO.version) { $("#appVer").textContent = `Photo Finder ${INFO.version} · Home Star Staging`; $("#appVer").hidden = false; }
   if (SERVER) startLifecycle();
   afterReloadNotes();
 })();
