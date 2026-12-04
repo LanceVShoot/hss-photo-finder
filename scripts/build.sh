@@ -37,6 +37,14 @@ cp ui/assets/* "$APP/assets/"
 printf '{"version": "%s"}\n' "$V" > "$APP/version.json"
 cp "drive/START HERE.html" "$OUT/START HERE.html"
 chmod 755 "$APP/bin/"* "$MACAPP/Contents/MacOS/Photo Finder"
+
+# Sign the Mac app and server (ad-hoc: no Apple developer account needed). Go only gives them a
+# placeholder signature named "a.out" and leaves the .app unsealed, so macOS can't remember the
+# "allow access to files on a removable volume" answer and asks on every launch. With a real
+# signature macOS remembers it until the program changes (one more ask after each update).
+codesign --force --sign - --identifier com.homestarstaging.photofinder.server "$APP/bin/photofinder-mac"
+codesign --force --sign - "$MACAPP"   # identifier comes from Info.plist: com.homestarstaging.photofinder
+codesign --verify --strict "$APP/bin/photofinder-mac" "$MACAPP"
 rm -rf build/tmp
 echo "Built into $OUT:"
 (cd $OUT && find . -type f | sort | sed 's/^/  /')

@@ -1,5 +1,9 @@
 # Changes
 
+## 1.1.1 (2026-12-03)
+- Mac: the app is now properly signed, so macOS remembers "Allow" for the drive instead of asking
+  every time it opens (it asks once more after each update).
+
 ## 1.1.0 (2026-12-03)
 - **Add photos**: drag in photos or a folder, pick an existing home or enter a new address/date; photos are
   copied into `HSS/Photos/<date-address>/` with the library's naming, previews made, searchable right away
